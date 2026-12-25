@@ -35,12 +35,14 @@ def _effective_date(as_of_date: str | None) -> str:
     return get_current_date()
 
 
-def _format_metric(name: str, value: float | None) -> str:
+def _format_metric(name: str, value: float | None, *, scope: str = "consolidated") -> str:
     if value is None:
         return "N/A"
     if name in ("basic_eps", "diluted_eps"):
         return f"₹{value:,.2f}"
     if name in ("gross_npa_pct", "net_npa_pct"):
+        if scope == "consolidated" and value == 0.0:
+            return "N/A in consolidated banking XBRL (check standalone filing)"
         return f"{value:.2f}%"
     return format_inr_crore(value)
 
@@ -81,7 +83,7 @@ def _render_statement(
             f"[Source: {f['source_file']} | Broadcast: {f['broadcast_ts']} | Taxonomy: {f['taxonomy']}]"
         )
         for k, v in present:
-            lines.append(f"- {k}: {_format_metric(k, v)}")
+            lines.append(f"- {k}: {_format_metric(k, v, scope=f['scope'])}")
         lines.append("")
 
     if len(lines) <= 3:
@@ -124,7 +126,7 @@ def get_fundamentals(ticker: str, as_of_date: str | None = None) -> str:
         )
         parts.append(f"[Source: {latest_q['source_file']} | Broadcast: {latest_q['broadcast_ts']}]")
         for k, v in latest_q["metrics_inr"].items():
-            parts.append(f"- {k}: {_format_metric(k, v)}")
+            parts.append(f"- {k}: {_format_metric(k, v, scope=latest_q['scope'])}")
         parts.append("")
 
     if a_filings:
@@ -135,7 +137,7 @@ def get_fundamentals(ticker: str, as_of_date: str | None = None) -> str:
         )
         parts.append(f"[Source: {latest_a['source_file']} | Broadcast: {latest_a['broadcast_ts']}]")
         for k, v in latest_a["metrics_inr"].items():
-            parts.append(f"- {k}: {_format_metric(k, v)}")
+            parts.append(f"- {k}: {_format_metric(k, v, scope=latest_a['scope'])}")
         parts.append("")
 
     if shp_list:

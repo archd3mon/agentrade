@@ -18,7 +18,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 
 from cli.stats_handler import StatsCallbackHandler
 from tradingagents.dataflows.date_window import get_current_date
-from tradingagents.default_config import build_default_config
+from tradingagents.default_config import build_default_config, build_india_config
 from tradingagents.graph.trading_graph import TradingAgentsGraph
 
 
@@ -84,9 +84,12 @@ def run_baseline_measurement(
     max_retries: int = 8,
     temperature: float | None = 0.0,
     min_interval_seconds: float = 13.0,
+    india_mode: bool = False,
+    india_prompts: bool = False,
+    pit_db_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute one unchanged v0.7.1 run and return measured usage & outcome metrics."""
-    config = build_default_config()
+    """Execute one unchanged v0.7.1 or India-configured run and return measured metrics."""
+    config = build_india_config(india_prompts=india_prompts) if india_mode else build_default_config()
     config["llm_provider"] = provider
     config["quick_think_llm"] = quick_model
     config["deep_think_llm"] = deep_model
@@ -97,10 +100,13 @@ def run_baseline_measurement(
     config["results_dir"] = str(results_dir)
     config["data_cache_dir"] = str(results_dir / "cache")
     config["memory_log_path"] = str(results_dir / "trading_memory.md")
+    if pit_db_path is not None:
+        config["india_pit_db_path"] = str(pit_db_path)
 
+    selected = config["india_default_analysts"] if india_mode else ("market", "social", "news", "fundamentals")
     stats = StatsCallbackHandler()
     pacer = RateLimitCallbackHandler(min_interval_seconds=min_interval_seconds)
-    graph = TradingAgentsGraph(config=config, callbacks=[pacer, stats])
+    graph = TradingAgentsGraph(selected_analysts=selected, config=config, callbacks=[pacer, stats])
 
     t0 = time.perf_counter()
     final_state, rating = graph.propagate(ticker, trade_date)
@@ -148,6 +154,9 @@ def main(argv: list[str] | None = None) -> int:
         default=13.0,
         help="Minimum seconds between LLM calls (default: 13.0 for 5 RPM free tier)",
     )
+    parser.add_argument("--india", action="store_true", help="Use India PIT data vendors & 3 analysts")
+    parser.add_argument("--india-prompts", action="store_true", help="Enable India domain prompts")
+    parser.add_argument("--pit-db", default=None, help="Path to ingested India PIT SQLite database")
     args = parser.parse_args(argv)
 
     summary = run_baseline_measurement(
@@ -158,6 +167,9 @@ def main(argv: list[str] | None = None) -> int:
         deep_model=args.deep_model,
         results_dir=Path(args.results_dir),
         min_interval_seconds=args.min_interval_seconds,
+        india_mode=args.india,
+        india_prompts=args.india_prompts,
+        pit_db_path=Path(args.pit_db) if args.pit_db else None,
     )
     print(json.dumps(summary, indent=2))
     return 0

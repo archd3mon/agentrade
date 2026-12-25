@@ -44,3 +44,13 @@
   - `SHP_1742991_21102026042504_WEB.xml` (Reliance): fixed `unitRef="pure"` fraction-to-% scaling (`50.44%` promoter, `49.56%` public, `16.67%` FII, `21.72%` DII, `0.0%` pledged) and `WhetherAnySharesHeldByPromotersAreEncumberedUnderPledged`.
   - `BANKING_117525_1359016_23012025122721.xml` (HDFC Bank Q3 FY25): added exact banking PBT (`₹23,972.87 Cr`), PAT after minority interest (`₹17,656.61 Cr`), EPS (`23.11`), and `PercentageOfGrossNpa` tags (`7 passed in 7.05s`).
 - Next: Phase 3 — India-aware analyst/manager/risk prompts (`india_prompts=True`) and live single-stock verification.
+
+## 2026-12-25 — Phase 3 Completed (branch `feat/phase3-india-prompts`)
+- Added config-gated `get_india_domain_instruction(role)` in `tradingagents/agents/context.py` (`₹ crore`, April–March FY, Consolidated/Standalone & Audited/Unaudited checks, promoter pledging/corporate actions, RBI macro series, NSE 15:30 IST & delivery cost/STCG tax checks), wired into all analysts, researchers/managers, trader, and risk debaters while leaving `india_prompts=False` identical to upstream.
+- Wired `INDIA_TOOLS` (`get_shareholding_pattern`, `get_corporate_actions`) in `fundamentals_analyst.py` & `graph/setup.py` when `india_prompts=True`, and added offline `universe.json` historical identity resolution in `trading_graph.py` & `context.py`.
+- Added prompt integrity & India graph unit tests in `tests/test_india_prompts.py` (`32 passed in 9.73s` alongside `test_prompt_integrity.py` & `test_graph_end_to_end.py`).
+- **Live Phase 3 Verification (`HDFCBANK.NS`, `2025-02-03`, `gemini-3.5-flash-lite`):**
+  - Rating: `Overweight` | LLM calls: `26` | Tokens: `193,649` in + `9,590` out = `203,239` total | Wall time: `179.95s`.
+  - Verified Fundamentals Analyst cited exact ingested Q3 FY25 Banking XBRL figures (`₹85,040.17 Cr` Interest Earned, `₹112,193.94 Cr` Total Income, `₹23,972.87 Cr` PBT, `₹17,656.61 Cr` Net Profit, `₹23.11` Basic EPS) and honestly flagged withheld Balance Sheet / Cash Flow and `NO_DATA_AVAILABLE` Shareholding.
+  - Caught & fixed a real banking XBRL quirk: consolidated banking filings report `0.00%` for Gross/Net NPA (which caused the LLM to praise "0.00% NPA"); `fundamentals.py` now renders `0.0%` consolidated NPA as `N/A in consolidated banking XBRL (check standalone filing)`.
+- Next: Phase 4 — Evaluation harness (`tradingagents/eval/`), baselines, ablations, Indian cost/tax metrics, CIs, and SHA-256 forward paper-trading log.

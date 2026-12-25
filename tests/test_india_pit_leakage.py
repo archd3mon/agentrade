@@ -187,3 +187,22 @@ def test_schemas_coerce_strips_rupee_symbol():
 
     assert _coerce_optional_float("₹1,246.50") == 1246.50
     assert _coerce_optional_float("Rs. 1,246.50") == 1246.50
+
+
+@pytest.mark.unit
+def test_consolidated_banking_zero_npa_marked_na(tmp_path):
+    db_path = _setup_india_db(tmp_path)
+    store = IndiaPITStore(db_path)
+    store.upsert_financial_filing(
+        ticker="HDFCBANK.NS",
+        period_end="2024-12-31",
+        period_type="quarterly",
+        scope="consolidated",
+        audited="unaudited",
+        taxonomy="banking",
+        broadcast_ts="2025-01-23T12:28:01+05:30",
+        source_file="hdfc_consol.xml",
+        metrics_inr={"interest_earned": 850_401_700_000.0, "gross_npa_pct": 0.0},
+    )
+    out = router.route_to_vendor("get_fundamentals", "HDFCBANK.NS", "2025-02-03")
+    assert "N/A in consolidated banking XBRL" in out
