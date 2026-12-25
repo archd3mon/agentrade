@@ -14,6 +14,7 @@ from tradingagents.dataflows.config import run_config, run_config_context, set_c
 from tradingagents.dataflows.date_window import get_current_date, is_historical
 from tradingagents.dataflows.symbols import safe_ticker_component
 from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.india.universe import is_indian_ticker, resolve_indian_instrument
 from tradingagents.llm_clients import create_tier_client, tier_provider
 from tradingagents.memory import TradingMemoryLog, settlement
 from tradingagents.memory.reflection import Reflector
@@ -124,6 +125,12 @@ class TradingAgentsGraph:
         path and the CLI call this so the resolved identity reaches the whole
         graph regardless of entry point.
         """
+        if is_historical(trade_date) and is_indian_ticker(ticker):
+            inst = resolve_indian_instrument(ticker)
+            if inst is not None:
+                return build_instrument_context(
+                    ticker, asset_type, {"company_name": inst.company_name}, trade_date
+                )
         identity = resolve_instrument_identity(ticker)
         return build_instrument_context(ticker, asset_type, identity, trade_date)
 

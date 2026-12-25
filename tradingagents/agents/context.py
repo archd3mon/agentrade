@@ -7,8 +7,68 @@ from typing import Any
 
 from tradingagents.dataflows.date_window import is_historical
 from tradingagents.dataflows.vendors.yahoo.fundamentals import get_company_profile
+from tradingagents.india.universe import is_indian_ticker, resolve_indian_instrument
 
 logger = logging.getLogger(__name__)
+
+
+def is_india_prompts_enabled() -> bool:
+    """Return True when India-specific domain prompts and tools are enabled in config."""
+    from tradingagents.dataflows.config import get_config
+
+    return bool(get_config().get("india_prompts", False))
+
+
+_INDIA_ROLE_INSTRUCTIONS: dict[str, str] = {
+    "fundamentals": (
+        " Indian Equity Rules: (1) Report all monetary values in ₹ crore (₹ Cr), "
+        "noting internal INR precision; (2) Follow the Indian fiscal year (April–March: "
+        "Q1 Apr–Jun, Q2 Jul–Sep, Q3 Oct–Dec, Q4 Jan–Mar); (3) Explicitly distinguish "
+        "Consolidated vs. Standalone results and Audited vs. Unaudited filings; "
+        "(4) Call `get_shareholding_pattern` and `get_corporate_actions` to assess "
+        "promoter holding, promoter share pledging/encumbrance risk, FII/DII trends, "
+        "and splits/bonuses/dividends; (5) For banks/NBFCs, cite Interest Earned, "
+        "Interest Expended, and Gross/Net NPA % where available. If a tool returns "
+        "NO_DATA_AVAILABLE or withheld, state it plainly and never invent figures."
+    ),
+    "news": (
+        " Indian Equity Macro Rules: Prioritize India-specific drivers using "
+        "`get_macro_indicators` with Indian series ('rbi_repo_rate', 'india_cpi', "
+        "'india_10y_gsec', 'rbi_usdinr', 'rbi_press_releases') alongside `get_news` and "
+        "`get_global_news`. Skip US-only Polymarket queries unless directly relevant "
+        "to global export, IT, or commodity exposure. Cite exact IST timestamps."
+    ),
+    "market": (
+        " Indian Market Rules: Quote all price levels, moving averages, Bollinger bands, "
+        "and ATR in INR (₹). Keep NSE cash-market session conventions (15:30 IST close) "
+        "and note that Yahoo OHLCV bars are split/dividend-adjusted (`auto_adjust=True`)."
+    ),
+    "trader": (
+        " Indian Equity Delivery Rules: Express entry price and stop-loss in INR (₹). "
+        "Account for NSE delivery transaction costs (~24 bps round-trip statutory STT, "
+        "stamp duty, exchange/SEBI fees, GST, DP charges) and 20.8% STCG tax on <12m gains; "
+        "avoid over-trading small technical noise."
+    ),
+    "manager": (
+        " Indian Equity Evaluation Rules: Weigh promoter share pledging risk, "
+        "audited vs. unaudited filing status, RBI monetary policy / liquidity stance, "
+        "FII/DII ownership shifts, and post-cost NSE delivery friction. Every numeric "
+        "claim must trace to an analyst report or tool source; never fabricate figures."
+    ),
+    "risk": (
+        " Indian Market Risk Checks: Explicitly test downside risks from promoter "
+        "pledging/encumbrance, RBI rate/liquidity surprises, FII outflow sensitivity, "
+        "unaudited/restated financials, corporate-action price adjustments, and "
+        "statutory Indian delivery costs/taxes."
+    ),
+}
+
+
+def get_india_domain_instruction(role: str) -> str:
+    """Return concise India-specific prompt guidance when ``india_prompts`` is True."""
+    if not is_india_prompts_enabled():
+        return ""
+    return _INDIA_ROLE_INSTRUCTIONS.get(role, "")
 
 
 def get_language_instruction() -> str:
@@ -133,6 +193,10 @@ def build_instrument_context(
 
     identity = identity or {}
     name = identity.get("company_name") or identity.get("name")
+    if not name and is_indian_ticker(ticker):
+        inst = resolve_indian_instrument(ticker)
+        if inst is not None:
+            name = inst.company_name
     label = "Name" if is_crypto else "Company"
     details = []
     if is_historical(trade_date):

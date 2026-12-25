@@ -53,7 +53,8 @@ def test_run_baseline_measurement_records_metrics_and_saves_json(tmp_path):
     }
 
     class FakeGraph:
-        def __init__(self, config=None, callbacks=None):
+        def __init__(self, selected_analysts=None, config=None, callbacks=None):
+            self.selected_analysts = selected_analysts
             self.config = config
             self.callbacks = callbacks or []
 

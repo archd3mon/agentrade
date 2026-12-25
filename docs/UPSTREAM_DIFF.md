@@ -12,10 +12,14 @@ License: Apache-2.0 (original `LICENSE` preserved; original authors credited; no
 | `tradingagents/dataflows/router.py` | Registered `india_xbrl`, `gdelt`, `rbi_macro` in `VENDOR_METHODS` and added optional `india_enrichment` category (`get_shareholding_pattern`, `get_corporate_actions`). | Phase 2 |
 | `tradingagents/agents/schemas.py` | Extended `_coerce_optional_float` to strip `₹` and `Rs.`. | Phase 2 |
 | `tradingagents/agents/tools.py` | Added `@tool get_shareholding_pattern` and `@tool get_corporate_actions`. | Phase 2 |
+| `tradingagents/agents/context.py` | Added `is_india_prompts_enabled()`, `get_india_domain_instruction(role)`, and offline `universe.json` name fallback in `build_instrument_context`. | Phase 3 |
+| `tradingagents/agents/analysts/{fundamentals,market,news}_analyst.py` | Appended config-gated `get_india_domain_instruction(...)` (empty when `india_prompts=False`); added `INDIA_TOOLS` (`get_shareholding_pattern`, `get_corporate_actions`) in `fundamentals_analyst.py`. | Phase 3 |
+| `tradingagents/graph/{setup,trading_graph}.py` | Wired `INDIA_TOOLS` for `fundamentals` when `india_prompts=True`; added offline historical `universe.json` identity check in `resolve_instrument_context`. | Phase 3 |
+| `tradingagents/agents/{managers/*,trader/trader,risk_mgmt/*}.py` | Appended config-gated `get_india_domain_instruction(...)` (`manager`, `trader`, `risk`). | Phase 3 |
 
 ## Added Project Files
 - Docs: `docs/PROBLEM.md`, `docs/RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/EVAL.md`, `docs/PLAN.md`, `docs/RISKS.md`, `docs/PROGRESS.md`, `docs/UPSTREAM_DIFF.md`
 - Reference data: `data/reference/universe.json`, `data/reference/nse_holidays.csv`
 - India data layer: `tradingagents/india/{__init__.py,universe.py,calendar.py,costs.py,xbrl_parser.py,store.py,fundamentals.py,macro.py,news_gdelt.py}`
 - Scripts: `scripts/measure_baseline_run.py`, `scripts/ingest_india_inbox.py`, `scripts/audit_social_coverage.py`
-- Tests: `tests/test_measure_baseline.py`, `tests/test_india_universe_calendar_costs.py`, `tests/test_india_xbrl_and_store.py`, `tests/test_india_pit_leakage.py`
+- Tests: `tests/test_measure_baseline.py`, `tests/test_india_universe_calendar_costs.py`, `tests/test_india_xbrl_and_store.py`, `tests/test_india_pit_leakage.py`, `tests/test_india_prompts.py`
