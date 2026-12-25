@@ -289,3 +289,23 @@ def get_prediction_markets(
         str: A formatted markdown report of matching prediction markets
     """
     return route_to_vendor("get_prediction_markets", topic, limit, trade_date or None)
+
+
+@tool
+def get_shareholding_pattern(
+    ticker: Annotated[str, InjectedState("company_of_interest")],
+    curr_date: Annotated[str, "current date you are trading at, yyyy-mm-dd"] = None,
+    trade_date: Annotated[str, InjectedState("trade_date")] = "",
+) -> str:
+    """Retrieve point-in-time Indian shareholding and promoter pledging disclosures."""
+    return route_to_vendor("get_shareholding_pattern", ticker, as_of(curr_date, trade_date))
+
+
+@tool
+def get_corporate_actions(
+    ticker: Annotated[str, InjectedState("company_of_interest")],
+    curr_date: Annotated[str, "current date you are trading at, yyyy-mm-dd"] = None,
+    trade_date: Annotated[str, InjectedState("trade_date")] = "",
+) -> str:
+    """Retrieve point-in-time corporate actions (splits, bonuses, dividends) for Indian tickers."""
+    return route_to_vendor("get_corporate_actions", ticker, as_of(curr_date, trade_date))

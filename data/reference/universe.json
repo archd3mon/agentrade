@@ -1,0 +1,92 @@
+[
+  {
+    "nse_symbol": "RELIANCE",
+    "yf_ticker": "RELIANCE.NS",
+    "bse_code": "500325",
+    "company_name": "Reliance Industries Limited",
+    "sector": "Energy / Telecom / Retail",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["Reliance Industries", "RELIANCE.NS", "Jio Platforms"]
+  },
+  {
+    "nse_symbol": "TCS",
+    "yf_ticker": "TCS.NS",
+    "bse_code": "532540",
+    "company_name": "Tata Consultancy Services Limited",
+    "sector": "IT Services",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["Tata Consultancy Services", "TCS"]
+  },
+  {
+    "nse_symbol": "HDFCBANK",
+    "yf_ticker": "HDFCBANK.NS",
+    "bse_code": "500180",
+    "company_name": "HDFC Bank Limited",
+    "sector": "Banking (Private)",
+    "taxonomy": "banking",
+    "search_terms": ["HDFC Bank", "HDFCBANK"]
+  },
+  {
+    "nse_symbol": "SBIN",
+    "yf_ticker": "SBIN.NS",
+    "bse_code": "500112",
+    "company_name": "State Bank of India",
+    "sector": "Banking (PSU)",
+    "taxonomy": "banking",
+    "search_terms": ["State Bank of India", "SBI"]
+  },
+  {
+    "nse_symbol": "BHARTIARTL",
+    "yf_ticker": "BHARTIARTL.NS",
+    "bse_code": "532454",
+    "company_name": "Bharti Airtel Limited",
+    "sector": "Telecom",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["Bharti Airtel", "Airtel"]
+  },
+  {
+    "nse_symbol": "ITC",
+    "yf_ticker": "ITC.NS",
+    "bse_code": "500875",
+    "company_name": "ITC Limited",
+    "sector": "FMCG",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["ITC Limited", "ITC Ltd"]
+  },
+  {
+    "nse_symbol": "LT",
+    "yf_ticker": "LT.NS",
+    "bse_code": "500510",
+    "company_name": "Larsen & Toubro Limited",
+    "sector": "Capital Goods / Infrastructure",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["Larsen & Toubro", "L&T"]
+  },
+  {
+    "nse_symbol": "SUNPHARMA",
+    "yf_ticker": "SUNPHARMA.NS",
+    "bse_code": "524715",
+    "company_name": "Sun Pharmaceutical Industries Limited",
+    "sector": "Pharmaceuticals",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["Sun Pharma", "Sun Pharmaceutical"]
+  },
+  {
+    "nse_symbol": "M&M",
+    "yf_ticker": "M&M.NS",
+    "bse_code": "500520",
+    "company_name": "Mahindra & Mahindra Limited",
+    "sector": "Automobiles",
+    "taxonomy": "ind_as_general",
+    "search_terms": ["Mahindra & Mahindra", "M&M"]
+  },
+  {
+    "nse_symbol": "BAJFINANCE",
+    "yf_ticker": "BAJFINANCE.NS",
+    "bse_code": "500034",
+    "company_name": "Bajaj Finance Limited",
+    "sector": "NBFC / Financial Services",
+    "taxonomy": "ind_as_nbfc",
+    "search_terms": ["Bajaj Finance", "BAJFINANCE"]
+  }
+]

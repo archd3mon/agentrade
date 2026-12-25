@@ -1,0 +1,31 @@
+date,day,holiday,circular_ref,market_status
+2025-02-26,Wednesday,Mahashivratri,NSE/CMTR/65587,closed
+2025-03-14,Friday,Holi,NSE/CMTR/65587,closed
+2025-03-31,Monday,Id-Ul-Fitr (Ramadan Eid),NSE/CMTR/65587,closed
+2025-04-10,Thursday,Shri Mahavir Jayanti,NSE/CMTR/65587,closed
+2025-04-14,Monday,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/65587,closed
+2025-04-18,Friday,Good Friday,NSE/CMTR/65587,closed
+2025-05-01,Thursday,Maharashtra Day,NSE/CMTR/65587,closed
+2025-08-15,Friday,Independence Day,NSE/CMTR/65587,closed
+2025-08-27,Wednesday,Ganesh Chaturthi,NSE/CMTR/65587,closed
+2025-10-02,Thursday,Mahatma Gandhi Jayanti / Dussehra,NSE/CMTR/65587,closed
+2025-10-21,Tuesday,Diwali Laxmi Pujan (Muhurat Trading only),NSE/CMTR/65587,closed
+2025-10-22,Wednesday,Diwali-Balipratipada,NSE/CMTR/65587,closed
+2025-11-05,Wednesday,Prakash Gurpurb Sri Guru Nanak Dev,NSE/CMTR/65587,closed
+2025-12-25,Thursday,Christmas,NSE/CMTR/65587,closed
+2026-01-15,Thursday,Maharashtra Municipal Corporation Elections,NSE_ADHOC_2026,closed
+2026-01-26,Monday,Republic Day,NSE/CMTR/71775,closed
+2026-03-03,Tuesday,Holi,NSE/CMTR/71775,closed
+2026-03-26,Thursday,Shri Ram Navami,NSE/CMTR/71775,closed
+2026-03-31,Tuesday,Shri Mahavir Jayanti,NSE/CMTR/71775,closed
+2026-04-03,Friday,Good Friday,NSE/CMTR/71775,closed
+2026-04-14,Tuesday,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/71775,closed
+2026-05-01,Friday,Maharashtra Day,NSE/CMTR/71775,closed
+2026-05-28,Thursday,Bakri Id,NSE/CMTR/71775,closed
+2026-06-26,Friday,Muharram,NSE/CMTR/71775,closed
+2026-09-14,Monday,Ganesh Chaturthi,NSE/CMTR/71775,closed
+2026-10-02,Friday,Mahatma Gandhi Jayanti,NSE/CMTR/71775,closed
+2026-10-20,Tuesday,Dussehra,NSE/CMTR/71775,closed
+2026-11-10,Tuesday,Diwali-Balipratipada,NSE/CMTR/71775,closed
+2026-11-24,Tuesday,Prakash Gurpurb Sri Guru Nanak Dev,NSE/CMTR/71775,closed
+2026-12-25,Friday,Christmas,NSE/CMTR/71775,closed
