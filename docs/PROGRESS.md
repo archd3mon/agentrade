@@ -25,3 +25,18 @@
       3. `News Analyst`: `FRED_API_KEY` unset -> `macro_data` unavailable twice; no Indian RBI macro series.
       4. Units/currency: technical prices lacked explicit `INR` tag; settlement figure quoted as `$1.8B (INR 163.71B)` rather than `₹ Cr`.
 - Next: Phase 2 — build point-in-time India data layer (`universe`, `calendar`, `costs`, XBRL financial/shareholding parser, RBI macro, GDELT news, social coverage audit) with strict leakage tests.
+
+## 2026-12-25 — Phase 2 Completed (branch `feat/phase2-india-data`)
+- Researched and verified multi-source India specs: BSE `in-bse-fin` (Ind-AS vs. Banking `InterestEarned`) & `in-bse-shp` tags, NSE 2025/2026 holiday circulars (`NSE/CMTR/65587`, `NSE/CMTR/71775`), all 10 BSE scrip codes, and 2025–2026 RBI MPC repo rate timeline + MoSPI CPI release lag.
+- Built `data/reference/universe.json`, `data/reference/nse_holidays.csv`, and `tradingagents/india/`:
+  - `universe.py` (10-stock fixed universe + arbitrary `.NS`/`.BO` single-stock fallback)
+  - `calendar.py` (`Asia/Kolkata` 15:30 IST cutoff & NSE holidays)
+  - `costs.py` (`IndiaDeliveryCostModel`: ~23.8 bps round-trip statutory charges + 20.8% STCG)
+  - `xbrl_parser.py` & `store.py` + `scripts/ingest_india_inbox.py` (Ind-AS & Banking XML parsing, Lakhs/Crores unit scaling, Reg. 31 shareholding/pledging, restatement versioning, SQLite PIT index)
+  - `fundamentals.py`, `macro.py`, `news_gdelt.py` wired into `router.py` & `default_config.py` (`build_india_config()`).
+- Ran live 10-stock social/GDELT audit (`scripts/audit_social_coverage.py`):
+  - StockTwits: `0/10` `.NS` (`404`), `2/10` bare ticker false-positive collisions (`TCS`, `ITC`).
+  - Indian Reddit RSS (`r/IndianStreetBets+IndiaInvestments+IndianStockMarket`): `0/10` (`404` / `429`).
+  - Disabled `"social"` analyst by default for India (`("market", "news", "fundamentals")`).
+  - GDELT DOC 2.0 hit shared-IP `429` throttling; added 6s post-response pacing, empty-body handling, and explicit error propagation to `yfinance` fallback.
+- Next: Phase 3 — India-aware analyst/manager/risk prompts (`india_prompts=True`) and live single-stock verification.

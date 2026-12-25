@@ -61,7 +61,17 @@ All starting facts from the project brief were independently verified on **2026-
 ### RBI Macroeconomic Data (DBIE & RSS)
 - **Terms & Access:** Reserve Bank of India Database on Indian Economy (`https://data.rbi.org.in`) and RBI Press Release RSS feeds (`https://www.rbi.org.in`) are publicly accessible for research and reporting with RBI attribution.
 - **Coverage:** Policy Repo Rate (MPC decisions with exact press-release timestamp), CPI (Combined/Rural/Urban), WPI, USD/INR reference rates, and G-Sec yields.
-- **Sources:** [RBI DBIE](https://data.rbi.org.in/), [RBI RSS](https://www.rbi.org.in/) (accessed 2026-12-25).
+- **Sources:** [RBI DBIE](https://data.rbi.org.in/), [RBI RSS](https://rbi.org.in/pressreleases_rss.xml), [MoSPI CPI Press Releases](https://www.mospi.gov.in/) (accessed 2026-12-25).
+
+### Additional Phase 2 Verified References (Accessed 2026-12-25)
+- **BSE XBRL Taxonomies (`in-bse-fin`, `in-bse-shp`):** Verified element conventions across [BSE India](https://www.bseindia.com/), [Datatracks](https://www.datatracks.com/), and [Tigzig](https://www.tigzig.com/): C&I companies report `<in-bse-fin:RevenueFromOperations>`, `<in-bse-fin:ProfitLossForPeriod>`, `<in-bse-fin:NatureOfReportStandaloneConsolidated>`; banks substitute `<in-bse-fin:InterestEarned>` / `<in-bse-fin:InterestExpended>`; Shareholding Pattern uses `in-bse-shp` (`PromoterAndPromoterGroup`, `WhetherAnySharesHeldByPromotersAreEncumberedUnderPledge`, `ForeignPortfolioInvestorsPercentage`).
+- **NSE Trading Holidays (2025–2026):** Verified against NSE Equity Market circulars **NSE/CMTR/65587** (Dec 13, 2024) for 2025 and **NSE/CMTR/71775** (Dec 12, 2025) for 2026, plus ad-hoc Jan 15, 2026 Maharashtra municipal election closure ([NSE India](https://www.nseindia.com/), [Groww](https://groww.in/)).
+- **RBI MPC Repo Rate Timeline (2025–2026):** Cross-checked across [RBI Press Releases](https://www.rbi.org.in/), [PIB](https://pib.gov.in/), and financial summaries: 6.25% (Feb 7, 2025), 6.00% (Apr 9, 2025), 5.50% (Jun 6, Aug 6, Oct 1, 2025), 5.25% (Dec 5, 2025; Feb 6, Apr 8, Jun 5, Aug 5, 2026), 5.50% (Oct 7, 2026), 6.00% (Dec 4, 2026).
+- **Empirical Social & GDELT Coverage Audit (2026-12-25):** Tested all 10 universe tickers live:
+  - StockTwits: `0/10` on `.NS` tickers (`HTTPError 404`); `8/10` `404` on bare symbols, with `TCS` and `ITC` colliding with unrelated foreign tickers (`The Container Store`, `ITC Holdings`).
+  - Indian Reddit RSS (`r/IndianStreetBets+IndiaInvestments+IndianStockMarket`): `0/10` (`HTTP 404` + `429`).
+  - Decision: Disable `"social"` analyst by default for India runs (`("market", "news", "fundamentals")`).
+  - GDELT DOC 2.0: Confirmed strict `429` rate limit ("one every 5 seconds") on shared public IP; hardened `news_gdelt.py` with 6s post-response pacing, disk cache, and `yfinance` fallback chain.
 
 ### Hugging Face Spaces vs. Static Site Free Tiers
 - **Hugging Face Spaces:** Confirmed—standard always-on Docker and CPU-Basic Gradio Spaces require a paid **PRO plan (\$9/month)** for personal accounts; free tier allows only Static Spaces or up to 2 ZeroGPU Gradio Spaces (requiring 30+ day account age and subject to daily GPU quotas).

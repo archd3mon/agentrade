@@ -38,6 +38,16 @@ from tradingagents.dataflows.vendors.yahoo.market import (
     get_YFin_data_online,
 )
 from tradingagents.dataflows.vendors.yahoo.news import get_global_news_yfinance, get_news_yfinance
+from tradingagents.india.fundamentals import (
+    get_balance_sheet as get_india_balance_sheet,
+    get_cashflow as get_india_cashflow,
+    get_corporate_actions as get_india_corporate_actions,
+    get_fundamentals as get_india_fundamentals,
+    get_income_statement as get_india_income_statement,
+    get_shareholding_pattern as get_india_shareholding_pattern,
+)
+from tradingagents.india.macro import get_rbi_macro_data
+from tradingagents.india.news_gdelt import get_global_news_gdelt, get_news_gdelt
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +93,13 @@ TOOLS_CATEGORIES = {
         "tools": [
             "get_prediction_markets",
         ]
+    },
+    "india_enrichment": {
+        "description": "Indian Reg. 31 shareholding, promoter pledging, and corporate actions",
+        "tools": [
+            "get_shareholding_pattern",
+            "get_corporate_actions",
+        ]
     }
 }
 
@@ -91,7 +108,7 @@ TOOLS_CATEGORIES = {
 # sentinel instead of aborting the run (a bad LLM-supplied indicator, a missing
 # key, or a network blip should not crash an analysis over flavour data). Core
 # categories (prices, fundamentals, news) still raise so a broken primary is loud.
-OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets"}
+OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets", "india_enrichment"}
 
 # Mapping of methods to their vendor-specific implementations
 VENDOR_METHODS = {
@@ -107,30 +124,36 @@ VENDOR_METHODS = {
     },
     # fundamental_data
     "get_fundamentals": {
+        "india_xbrl": get_india_fundamentals,
         "alpha_vantage": get_alpha_vantage_fundamentals,
         "yfinance": get_yfinance_fundamentals,
     },
     "get_balance_sheet": {
+        "india_xbrl": get_india_balance_sheet,
         "alpha_vantage": get_alpha_vantage_balance_sheet,
         "sec_edgar": get_sec_edgar_balance_sheet,
         "yfinance": get_yfinance_balance_sheet,
     },
     "get_cashflow": {
+        "india_xbrl": get_india_cashflow,
         "alpha_vantage": get_alpha_vantage_cashflow,
         "sec_edgar": get_sec_edgar_cashflow,
         "yfinance": get_yfinance_cashflow,
     },
     "get_income_statement": {
+        "india_xbrl": get_india_income_statement,
         "alpha_vantage": get_alpha_vantage_income_statement,
         "sec_edgar": get_sec_edgar_income_statement,
         "yfinance": get_yfinance_income_statement,
     },
     # news_data
     "get_news": {
+        "gdelt": get_news_gdelt,
         "alpha_vantage": get_alpha_vantage_news,
         "yfinance": get_news_yfinance,
     },
     "get_global_news": {
+        "gdelt": get_global_news_gdelt,
         "yfinance": get_global_news_yfinance,
         "alpha_vantage": get_alpha_vantage_global_news,
     },
@@ -140,11 +163,19 @@ VENDOR_METHODS = {
     },
     # macro_data
     "get_macro_indicators": {
+        "rbi_macro": get_rbi_macro_data,
         "fred": get_fred_macro_data,
     },
     # prediction_markets
     "get_prediction_markets": {
         "polymarket": get_polymarket_prediction_markets,
+    },
+    # india_enrichment
+    "get_shareholding_pattern": {
+        "india_xbrl": get_india_shareholding_pattern,
+    },
+    "get_corporate_actions": {
+        "india_xbrl": get_india_corporate_actions,
     },
 }
 

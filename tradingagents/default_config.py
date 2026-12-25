@@ -31,6 +31,7 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_GOOGLE_THINKING_LEVEL":   "google_thinking_level",
     "TRADINGAGENTS_OPENAI_REASONING_EFFORT": "openai_reasoning_effort",
     "TRADINGAGENTS_ANTHROPIC_EFFORT":        "anthropic_effort",
+    "TRADINGAGENTS_INDIA_PIT_DB":          "india_pit_db_path",
 }
 
 
@@ -83,6 +84,10 @@ def build_default_config() -> dict:
     return _apply_env_overrides({
         "results_dir": os.getenv("TRADINGAGENTS_RESULTS_DIR") or os.path.join(_TRADINGAGENTS_HOME, "logs"),
         "data_cache_dir": os.getenv("TRADINGAGENTS_CACHE_DIR") or os.path.join(_TRADINGAGENTS_HOME, "cache"),
+        "india_pit_db_path": os.getenv("TRADINGAGENTS_INDIA_PIT_DB") or os.path.join(
+            os.getenv("TRADINGAGENTS_CACHE_DIR") or os.path.join(_TRADINGAGENTS_HOME, "cache"),
+            "india_pit.sqlite",
+        ),
         "memory_log_path": os.getenv("TRADINGAGENTS_MEMORY_LOG_PATH") or os.path.join(_TRADINGAGENTS_HOME, "memory", "trading_memory.md"),
         # Optional cap on the number of resolved memory log entries. When set,
         # the oldest resolved entries are pruned once this limit is exceeded.
@@ -207,3 +212,20 @@ def build_default_config() -> dict:
 
 
 DEFAULT_CONFIG = build_default_config()
+
+
+def build_india_config(*, india_prompts: bool = False) -> dict:
+    """Return config wired to point-in-time Indian data vendors and 20-day horizon."""
+    cfg = build_default_config()
+    cfg["holding_period_days"] = 20
+    cfg["india_prompts"] = india_prompts
+    # Empirical Phase 2 audit found 0/10 valid Indian coverage on StockTwits & Reddit RSS.
+    cfg["india_default_analysts"] = ("market", "news", "fundamentals")
+    cfg["data_vendors"] = {
+        **cfg["data_vendors"],
+        "fundamental_data": "india_xbrl,sec_edgar,yfinance",
+        "news_data": "gdelt,yfinance",
+        "macro_data": "rbi_macro,fred",
+        "india_enrichment": "india_xbrl",
+    }
+    return cfg
