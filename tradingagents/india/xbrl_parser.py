@@ -39,26 +39,38 @@ FINANCIAL_LINE_ITEMS: dict[str, tuple[str, ...]] = {
         "DepreciationDepletionAndAmortisationExpense",
         "DepreciationAndAmortisationExpense",
     ),
-    "pbt": ("ProfitBeforeTax", "ProfitLossBeforeTax", "ProfitBeforeExceptionalItemsAndTax"),
+    "pbt": (
+        "ProfitBeforeTax",
+        "ProfitLossBeforeTax",
+        "ProfitLossFromOrdinaryActivitiesBeforeTax",
+        "ProfitBeforeExceptionalItemsAndTax",
+    ),
     "net_profit": (
+        "ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates",
         "ProfitLossForPeriod",
+        "ProfitLossForThePeriod",
         "NetProfitLossForPeriod",
+        "ProfitLossFromOrdinaryActivitiesAfterTax",
         "ProfitLossFromContinuingOperations",
     ),
     "basic_eps": (
         "BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations",
         "BasicEarningsPerShare",
+        "BasicEarningsPerShareAfterExtraordinaryItems",
+        "BasicEarningsPerShareBeforeExtraordinaryItems",
         "BasicEarningsLossPerShareFromContinuingOperations",
     ),
     "diluted_eps": (
         "DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations",
         "DilutedEarningsPerShare",
+        "DilutedEarningsPerShareAfterExtraordinaryItems",
+        "DilutedEarningsPerShareBeforeExtraordinaryItems",
         "DilutedEarningsLossPerShareFromContinuingOperations",
     ),
     "interest_earned": ("InterestEarned",),
     "interest_expended": ("InterestExpended",),
-    "gross_npa_pct": ("PercentageOfGrossNPA", "GrossNPAPercentage"),
-    "net_npa_pct": ("PercentageOfNetNPA", "NetNPAPercentage"),
+    "gross_npa_pct": ("PercentageOfGrossNPA", "PercentageOfGrossNpa", "GrossNPAPercentage"),
+    "net_npa_pct": ("PercentageOfNetNPA", "PercentageOfNpa", "NetNPAPercentage"),
     "total_assets": ("Assets", "TotalAssets"),
     "total_equity": (
         "Equity",
@@ -230,13 +242,14 @@ def _extract_text_metadata(root: etree._Element) -> dict[str, str]:
         val = (elem.text or "").strip()
         if not val:
             continue
-        if lname in (
+        elif lname in (
+            "DateOfEndOfReportingPeriod",
+            "DateOfReport",
+            "ReportingQuarter",
             "NatureOfReportStandaloneConsolidated",
             "NatureOfReport",
             "WhetherResultsAreAuditedOrUnaudited",
             "AuditedOrUnaudited",
-            "DateOfEndOfReportingPeriod",
-            "ReportingQuarter",
         ):
             meta[lname] = val
     return meta
@@ -356,7 +369,7 @@ def parse_shp_xbrl(xml_bytes: bytes | str | Path) -> ParsedShareholding:
     root = etree.fromstring(data, parser=_SAFE_XML_PARSER)
     contexts = _parse_contexts(root)
     meta = _extract_text_metadata(root)
-    quarter_end = meta.get("DateOfEndOfReportingPeriod")
+    quarter_end = meta.get("DateOfEndOfReportingPeriod") or meta.get("DateOfReport")
 
     if not quarter_end and contexts:
         instants = sorted(c.end_date for c in contexts.values() if c.end_date)
@@ -378,8 +391,13 @@ def parse_shp_xbrl(xml_bytes: bytes | str | Path) -> ParsedShareholding:
             continue
         cid = elem.get("contextRef")
         dim = contexts[cid].dimension_text if cid and cid in contexts else ""
+        unit_ref = (elem.get("unitRef") or "").lower()
 
-        if lname == "WhetherAnySharesHeldByPromotersAreEncumberedUnderPledge":
+        if lname in (
+            "WhetherAnySharesHeldByPromotersAreEncumberedUnderPledge",
+            "WhetherAnySharesHeldByPromotersAreEncumberedUnderPledged",
+            "WhetherAnySharesHeldByPromotersAreEncumberedUnderPledgedForPromoterAndPromoterGroup",
+        ):
             has_pledge_flag = text.lower() in ("true", "1", "yes")
             continue
 
@@ -387,49 +405,61 @@ def parse_shp_xbrl(xml_bytes: bytes | str | Path) -> ParsedShareholding:
         if num is None:
             continue
 
+        # XBRL unitRef="pure" encodes ratios as [0, 1] fractions (e.g. 0.5044 = 50.44%).
+        pct_val = round(num * 100.0, 4) if (unit_ref == "pure" and 0.0 <= num <= 1.0) else num
+
         # Direct non-dimensional tags
         if lname in (
             "PercentageOfShareholdingOfPromoterAndPromoterGroup",
             "ShareholdingOfPromoterAndPromoterGroupPercentage",
         ):
-            promoter_pct = num
+            promoter_pct = pct_val
         elif lname in (
             "PercentageOfShareholdingOfPublic",
             "PublicShareholdingPercentage",
         ):
-            public_pct = num
+            public_pct = pct_val
         elif lname in ("ForeignPortfolioInvestorsPercentage", "FIIPercentage"):
-            fii_pct = num
+            fii_pct = pct_val
         elif lname in ("MutualFundsOrUTIPercentage", "DomesticInstitutionalInvestorsPercentage"):
-            dii_pct = num
+            dii_pct = pct_val
         elif lname in (
             "PledgedOrEncumberedSharesHeldAsPercentageOfTotalSharesHeldByPromoter",
             "SharesPledgedOrOtherwiseEncumberedAsPercentageOfTotalSharesHeldByPromoter",
         ):
-            pledged_pct_promoter = num
+            pledged_pct_promoter = pct_val
         elif lname in (
             "PledgedOrEncumberedSharesHeldAsPercentageOfTotalNumberOfShares",
             "SharesPledgedOrOtherwiseEncumberedAsPercentageOfTotalNumberOfShares",
         ):
-            pledged_pct_total = num
-        # Dimensional BSE SHP elements (shareholding % keyed by context member)
+            pledged_pct_total = pct_val
+        # Dimensional BSE/NSE SHP elements (shareholding % keyed by CategoryOfShareholdersAxis member)
         elif lname in (
             "ShareholdingAsAPercentageOfTotalNumberOfShares",
             "ShareholdingAsAPercentageOfTotalNoOfShares",
         ):
-            if "promoter" in dim and promoter_pct is None:
-                promoter_pct = num
-            elif "public" in dim and "nonpromoter" not in dim and public_pct is None:
-                public_pct = num
-            elif ("foreignportfolio" in dim or "fii" in dim or "fpi" in dim) and fii_pct is None:
-                fii_pct = num
-            elif ("mutualfund" in dim or "domesticinstitutional" in dim) and dii_pct is None:
-                dii_pct = num
+            if ("shareholdingofpromoterandpromotergroupmember" in dim or (
+                "promoter" in dim and "nonpromoter" not in dim and "otherthan" not in dim
+            )) and promoter_pct is None:
+                promoter_pct = pct_val
+            elif "publicshareholdingmember" in dim or (
+                "public" in dim and "nonpromoter" not in dim and public_pct is None
+            ):
+                if public_pct is None:
+                    public_pct = pct_val
+            elif "institutionsforeignmember" in dim or (
+                ("foreignportfolio" in dim or "fii" in dim or "fpi" in dim) and fii_pct is None
+            ):
+                fii_pct = pct_val
+            elif "institutionsdomesticmember" in dim or (
+                ("mutualfund" in dim or "domesticinstitutional" in dim) and dii_pct is None
+            ):
+                dii_pct = pct_val
         elif lname in (
             "NumberOfSharesPledgedOrOtherwiseEncumberedAsPercentage",
             "SharesPledgedOrOtherwiseEncumberedPercentageOfTotalShares",
         ) and ("promoter" in dim or not dim):
-            pledged_pct_promoter = pledged_pct_promoter if pledged_pct_promoter is not None else num
+            pledged_pct_promoter = pledged_pct_promoter if pledged_pct_promoter is not None else pct_val
 
     if has_pledge_flag is False and pledged_pct_promoter is None:
         pledged_pct_promoter = 0.0

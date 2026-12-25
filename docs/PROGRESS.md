@@ -40,4 +40,7 @@
   - Disabled `"social"` analyst by default for India (`("market", "news", "fundamentals")`).
   - GDELT DOC 2.0 hit shared-IP `429` throttling; added 6s post-response pacing, empty-body handling, and explicit error propagation to `yfinance` fallback.
 - Added NSE Corporate Filings CSV auto-matching to `scripts/ingest_india_inbox.py` (`test_nse_cf_csv_ingest_and_xml_automatch`), verified against the 2 uploaded NSE CF CSVs in `data/inbox/` (`shareholding: 4`, `matched_fr_csv_rows: 103`).
+- Validated `xbrl_parser.py` on **real** exchange XMLs uploaded to `data/inbox/`:
+  - `SHP_1742991_21102026042504_WEB.xml` (Reliance): fixed `unitRef="pure"` fraction-to-% scaling (`50.44%` promoter, `49.56%` public, `16.67%` FII, `21.72%` DII, `0.0%` pledged) and `WhetherAnySharesHeldByPromotersAreEncumberedUnderPledged`.
+  - `BANKING_117525_1359016_23012025122721.xml` (HDFC Bank Q3 FY25): added exact banking PBT (`₹23,972.87 Cr`), PAT after minority interest (`₹17,656.61 Cr`), EPS (`23.11`), and `PercentageOfGrossNpa` tags (`7 passed in 7.05s`).
 - Next: Phase 3 — India-aware analyst/manager/risk prompts (`india_prompts=True`) and live single-stock verification.

@@ -233,3 +233,67 @@ def test_nse_cf_csv_ingest_and_xml_automatch(tmp_path):
     # Disseminated 23-Jan-2026 16:28:01 IST -> invisible Jan 23, visible Jan 24
     assert store.get_financial_history("HDFCBANK.NS", "2026-01-23") == []
     assert len(store.get_financial_history("HDFCBANK.NS", "2026-01-24")) == 1
+
+
+@pytest.mark.unit
+def test_real_nse_shp_pure_fraction_and_banking_extra_tags():
+    shp_pure_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <xbrli:xbrl
+      xmlns:xbrli="http://www.xbrl.org/2003/instance"
+      xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+      xmlns:in-bse-shp="http://www.bseindia.com/xbrl/shp/2025-10-31/in-bse-shp">
+      <xbrli:context id="Prom">
+        <xbrli:entity>
+          <xbrli:identifier scheme="http://www.bseindia.com">500325</xbrli:identifier>
+          <xbrli:segment>
+            <xbrldi:explicitMember dimension="in-bse-shp:CategoryOfShareholdersAxis">in-bse-shp:ShareholdingOfPromoterAndPromoterGroupMember</xbrldi:explicitMember>
+          </xbrli:segment>
+        </xbrli:entity>
+        <xbrli:period><xbrli:instant>2026-09-30</xbrli:instant></xbrli:period>
+      </xbrli:context>
+      <xbrli:context id="FII">
+        <xbrli:entity>
+          <xbrli:identifier scheme="http://www.bseindia.com">500325</xbrli:identifier>
+          <xbrli:segment>
+            <xbrldi:explicitMember dimension="in-bse-shp:CategoryOfShareholdersAxis">in-bse-shp:InstitutionsForeignMember</xbrldi:explicitMember>
+          </xbrli:segment>
+        </xbrli:entity>
+        <xbrli:period><xbrli:instant>2026-09-30</xbrli:instant></xbrli:period>
+      </xbrli:context>
+      <xbrli:unit id="pure"><xbrli:measure>xbrli:pure</xbrli:measure></xbrli:unit>
+      <in-bse-shp:DateOfReport contextRef="Prom">2026-09-30</in-bse-shp:DateOfReport>
+      <in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="Prom" unitRef="pure">0.5044</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+      <in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="FII" unitRef="pure">0.1667</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+      <in-bse-shp:WhetherAnySharesHeldByPromotersAreEncumberedUnderPledged contextRef="Prom">false</in-bse-shp:WhetherAnySharesHeldByPromotersAreEncumberedUnderPledged>
+    </xbrli:xbrl>
+    """
+    shp = parse_shp_xbrl(shp_pure_xml)
+    assert shp.quarter_end == "2026-09-30"
+    assert shp.promoter_pct == 50.44
+    assert shp.fii_pct == 16.67
+    assert shp.has_pledge_flag is False
+    assert shp.pledged_pct_of_promoter == 0.0
+
+    bank_nse_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <xbrli:xbrl
+      xmlns:xbrli="http://www.xbrl.org/2003/instance"
+      xmlns:in-bse-fin="http://www.bseindia.com/xbrl/fin/2020-03-31/in-bse-fin">
+      <xbrli:context id="OneD">
+        <xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">500180</xbrli:identifier></xbrli:entity>
+        <xbrli:period><xbrli:startDate>2024-10-01</xbrli:startDate><xbrli:endDate>2024-12-31</xbrli:endDate></xbrli:period>
+      </xbrli:context>
+      <xbrli:unit id="INR"><xbrli:measure>iso4217:INR</xbrli:measure></xbrli:unit>
+      <in-bse-fin:InterestEarned contextRef="OneD" unitRef="INR">850401700000</in-bse-fin:InterestEarned>
+      <in-bse-fin:ProfitLossFromOrdinaryActivitiesBeforeTax contextRef="OneD" unitRef="INR">239728700000</in-bse-fin:ProfitLossFromOrdinaryActivitiesBeforeTax>
+      <in-bse-fin:ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates contextRef="OneD" unitRef="INR">176566100000</in-bse-fin:ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates>
+      <in-bse-fin:BasicEarningsPerShareAfterExtraordinaryItems contextRef="OneD">23.11</in-bse-fin:BasicEarningsPerShareAfterExtraordinaryItems>
+      <in-bse-fin:PercentageOfGrossNpa contextRef="OneD">1.42</in-bse-fin:PercentageOfGrossNpa>
+    </xbrli:xbrl>
+    """
+    periods = parse_results_xbrl(bank_nse_xml)
+    assert len(periods) == 1
+    m = periods[0].metrics_inr
+    assert m["pbt"] == 239728700000.0
+    assert m["net_profit"] == 176566100000.0
+    assert m["basic_eps"] == 23.11
+    assert m["gross_npa_pct"] == 1.42
