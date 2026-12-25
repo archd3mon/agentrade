@@ -199,3 +199,37 @@ def test_inbox_ingest_manifest_roundtrip_and_leak_guard(tmp_path):
     store = IndiaPITStore(db_path)
     assert store.get_shareholding_history("RELIANCE.NS", "2026-01-20") != []
     assert store.get_shareholding_history("RELIANCE.NS", "2026-01-19") == []
+
+
+@pytest.mark.unit
+def test_nse_cf_csv_ingest_and_xml_automatch(tmp_path):
+    inbox = tmp_path / "inbox"
+    (inbox / "xbrl_results").mkdir(parents=True)
+    (inbox / "xbrl_results" / "BANKING_117525_1359016_23012025122721.xml").write_text(
+        _BANKING_LAKHS_XML, encoding="utf-8"
+    )
+    (inbox / "CF-FR-equities-HDFCBANK-25-Dec-2026.csv").write_text(
+        '"COMPANY NAME","AUDITED / UNAUDITED","CUMULATIVE / NON-CUMULATIVE","CONSOLIDATED / NON-CONSOLIDATED","IND AS/ NON IND AS","PERIOD","PERIOD ENDED","RELATING TO","** XBRL","Exchange Received Time","Exchange Dissemination Time","Time Taken"\n'
+        '"HDFC Bank Limited","Un-Audited","Non-cumulative","Consolidated","Non-Ind-AS","Quarterly","31-Dec-2025","Third Quarter","https://nsearchives.nseindia.in/corporate/xbrl/BANKING_117525_1359016_23012025122721.xml","23-Jan-2026 12:27:21","23-Jan-2026 16:28:01","00:00:40"\n',
+        encoding="utf-8",
+    )
+    (inbox / "CF-Shareholding-Pattern-equities-RELIANCE-25-12-2025-to-25-12-2026.csv").write_text(
+        '"COMPANY","PROMOTER & PROMOTER GROUP (A)","PUBLIC (B)","SHARES HELD BY EMPLOYEE TRUSTS (C2)","STATUS","AS ON DATE","SUBMISSION DATE","REVISION DATE","ACTION","BROADCAST DATE/TIME","EXCHANGE DISSEMINATION TIME","TIME TAKEN"\n'
+        '"Reliance Industries Limited","50.44","49.56","0","-","30-SEP-2026","21-OCT-2026",,"https://nsearchives.nseindia.in/corporate/xbrl/SHP_1742991_21102026042504_WEB.xml","21-OCT-2026 16:25:15","21-OCT-2026 16:25:19","00:00:04"\n',
+        encoding="utf-8",
+    )
+
+    db_path = tmp_path / "pit.sqlite"
+    counts = ingest_manifest(inbox, db_path)
+    assert counts["shareholding"] == 1
+    assert counts["results_periods"] == 1
+
+    store = IndiaPITStore(db_path)
+    # Disseminated 21-OCT-2026 16:25:19 IST (after 15:30 IST close) -> invisible on Oct 21, visible Oct 22
+    assert store.get_shareholding_history("RELIANCE.NS", "2026-10-21") == []
+    shp = store.get_shareholding_history("RELIANCE.NS", "2026-10-22")
+    assert len(shp) == 1 and shp[0]["promoter_pct"] == 50.44
+
+    # Disseminated 23-Jan-2026 16:28:01 IST -> invisible Jan 23, visible Jan 24
+    assert store.get_financial_history("HDFCBANK.NS", "2026-01-23") == []
+    assert len(store.get_financial_history("HDFCBANK.NS", "2026-01-24")) == 1
