@@ -39,4 +39,5 @@
   - Indian Reddit RSS (`r/IndianStreetBets+IndiaInvestments+IndianStockMarket`): `0/10` (`404` / `429`).
   - Disabled `"social"` analyst by default for India (`("market", "news", "fundamentals")`).
   - GDELT DOC 2.0 hit shared-IP `429` throttling; added 6s post-response pacing, empty-body handling, and explicit error propagation to `yfinance` fallback.
+- Added NSE Corporate Filings CSV auto-matching to `scripts/ingest_india_inbox.py` (`test_nse_cf_csv_ingest_and_xml_automatch`), verified against the 2 uploaded NSE CF CSVs in `data/inbox/` (`shareholding: 4`, `matched_fr_csv_rows: 103`).
 - Next: Phase 3 — India-aware analyst/manager/risk prompts (`india_prompts=True`) and live single-stock verification.

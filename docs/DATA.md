@@ -61,9 +61,10 @@ For each of the 10 tickers across the evaluation window (e.g., FY24–FY27 quart
    - Save file as:
      `data/inbox/shp/{NSE_SYMBOL}_SHP_{YYYYMMDD}_{BROADCAST_DATE}.xml`
      Example: `RELIANCE_SHP_20251231_20260120.xml`
-4. **Update `data/inbox/manifest.csv`:**
-   - Columns: `filename,ticker,doc_type,period_end,scope,audited,broadcast_ts_ist,source_url`
-   - Why `manifest.csv` is mandatory: some XBRL XML files store only `DateOfBoardMeeting` or `period_end` internally, not the exact minute the exchange published the filing. If a filing came out at `16:42 IST` on `2026-01-16` (after `15:30 IST` close), a `2026-01-16` run **must not** see it; a `2026-01-19` (next trading day) run **may** see it.
+4. **Metadata & Timestamps (`manifest.csv` OR NSE Corporate Filings CSVs):**
+   - **Recommended shortcut (zero manual typing):** Download the **Financial Results CSV** (`CF-FR-equities-<SYMBOL>-*.csv`) and **Shareholding Pattern CSV** (`CF-Shareholding-Pattern-equities-<SYMBOL>-*.csv`) into `data/inbox/`, and save the linked `.xml` files into `data/inbox/xbrl_results/` and `data/inbox/shp/` keeping their original filenames (e.g. `BANKING_117525_1359016_23012025122721.xml`). `ingest_india_inbox.py` automatically matches the filenames and extracts `Exchange Dissemination Time`, `Consolidated/Standalone`, `Audited/Unaudited`, and CSV Promoter/Public percentages!
+   - **Alternative (`data/inbox/manifest.csv`):** Columns `filename,ticker,doc_type,period_end,scope,audited,broadcast_ts_ist,source_url` for BSE files or custom RBI/corporate-action CSVs.
+   - Why exact dissemination timestamp is mandatory: if a filing came out at `16:42 IST` on `2026-01-16` (after `15:30 IST` close), a `2026-01-16` run **must not** see it; a `2026-01-19` (next trading day) run **may** see it.
 5. **Run Ingestion & Validation:**
    - Execute `python scripts/ingest_india_inbox.py --verify`.
    - The script parses each XML, validates mandatory tags (`Revenue`, `PAT`, `EPS`, `PromoterHolding`, `PromoterPledged`), converts Lakhs/Crores to exact INR, checks `broadcast_ts_ist >= period_end`, and writes to the local SQLite PIT store. Any parse error or missing timestamp fails loudly.
