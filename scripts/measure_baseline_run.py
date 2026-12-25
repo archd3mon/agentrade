@@ -9,14 +9,46 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
+
+from langchain_core.callbacks import BaseCallbackHandler
 
 from cli.stats_handler import StatsCallbackHandler
 from tradingagents.dataflows.date_window import get_current_date
 from tradingagents.default_config import build_default_config
 from tradingagents.graph.trading_graph import TradingAgentsGraph
+
+
+class RateLimitCallbackHandler(BaseCallbackHandler):
+    """Thread-safe pacer so parallel LangGraph nodes respect free-tier RPM limits."""
+
+    def __init__(self, min_interval_seconds: float = 0.0) -> None:
+        super().__init__()
+        self._min_interval = max(0.0, float(min_interval_seconds))
+        self._lock = threading.Lock()
+        self._next_allowed = 0.0
+
+    def _pace(self) -> None:
+        if self._min_interval <= 0:
+            return
+        with self._lock:
+            now = time.monotonic()
+            wait = self._next_allowed - now
+            if wait > 0:
+                time.sleep(wait)
+                now = time.monotonic()
+            self._next_allowed = now + self._min_interval
+
+    def on_llm_start(self, serialized: dict[str, Any], prompts: list[str], **kwargs: Any) -> None:
+        self._pace()
+
+    def on_chat_model_start(
+        self, serialized: dict[str, Any], messages: list[list[Any]], **kwargs: Any
+    ) -> None:
+        self._pace()
 
 SENTINEL_MARKERS = (
     "withheld",
@@ -49,8 +81,9 @@ def run_baseline_measurement(
     quick_model: str = "gemini-3.8-flash",
     deep_model: str = "gemini-3.8-flash",
     results_dir: Path = Path("results/phase1_baseline"),
-    max_retries: int = 6,
+    max_retries: int = 8,
     temperature: float | None = 0.0,
+    min_interval_seconds: float = 13.0,
 ) -> dict[str, Any]:
     """Execute one unchanged v0.7.1 run and return measured usage & outcome metrics."""
     config = build_default_config()
@@ -58,13 +91,16 @@ def run_baseline_measurement(
     config["quick_think_llm"] = quick_model
     config["deep_think_llm"] = deep_model
     config["llm_max_retries"] = max_retries
+    config["checkpoint_enabled"] = True
     if temperature is not None:
         config["temperature"] = temperature
     config["results_dir"] = str(results_dir)
+    config["data_cache_dir"] = str(results_dir / "cache")
     config["memory_log_path"] = str(results_dir / "trading_memory.md")
 
     stats = StatsCallbackHandler()
-    graph = TradingAgentsGraph(config=config, callbacks=[stats])
+    pacer = RateLimitCallbackHandler(min_interval_seconds=min_interval_seconds)
+    graph = TradingAgentsGraph(config=config, callbacks=[pacer, stats])
 
     t0 = time.perf_counter()
     final_state, rating = graph.propagate(ticker, trade_date)
@@ -80,6 +116,7 @@ def run_baseline_measurement(
         "provider": provider,
         "quick_model": quick_model,
         "deep_model": deep_model,
+        "min_interval_seconds": min_interval_seconds,
         "rating": rating,
         "wall_seconds": wall_seconds,
         "llm_calls": usage["llm_calls"],
@@ -105,6 +142,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quick-model", default="gemini-3.8-flash", help="Quick-think model ID")
     parser.add_argument("--deep-model", default="gemini-3.8-flash", help="Deep-think model ID")
     parser.add_argument("--results-dir", default="results/phase1_baseline", help="Output directory")
+    parser.add_argument(
+        "--min-interval-seconds",
+        type=float,
+        default=13.0,
+        help="Minimum seconds between LLM calls (default: 13.0 for 5 RPM free tier)",
+    )
     args = parser.parse_args(argv)
 
     summary = run_baseline_measurement(
@@ -114,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         quick_model=args.quick_model,
         deep_model=args.deep_model,
         results_dir=Path(args.results_dir),
+        min_interval_seconds=args.min_interval_seconds,
     )
     print(json.dumps(summary, indent=2))
     return 0

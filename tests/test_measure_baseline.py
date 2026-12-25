@@ -4,10 +4,24 @@ from __future__ import annotations
 
 from pathlib import Path
 from unittest import mock
+from uuid import uuid4
 
 import pytest
 
-from scripts.measure_baseline_run import run_baseline_measurement, summarize_gaps
+from scripts.measure_baseline_run import (
+    RateLimitCallbackHandler,
+    run_baseline_measurement,
+    summarize_gaps,
+)
+
+
+@pytest.mark.unit
+def test_rate_limit_callback_spaces_calls():
+    pacer = RateLimitCallbackHandler(min_interval_seconds=0.05)
+    pacer.on_chat_model_start({}, [[]])
+    with mock.patch("scripts.measure_baseline_run.time.sleep") as sleep_mock:
+        pacer.on_chat_model_start({}, [[]])
+        assert sleep_mock.called
 
 
 @pytest.mark.unit
@@ -46,8 +60,8 @@ def test_run_baseline_measurement_records_metrics_and_saves_json(tmp_path):
         def propagate(self, ticker, trade_date):
             from langchain_core.messages import AIMessage
 
-            cb = self.callbacks[0]
-            cb.on_chat_model_start({}, [[]])
+            for cb in self.callbacks:
+                cb.on_chat_model_start({}, [[]])
             ai_msg = AIMessage(
                 content="ok",
                 usage_metadata={"input_tokens": 120, "output_tokens": 45, "total_tokens": 165},
@@ -56,7 +70,8 @@ def test_run_baseline_measurement_records_metrics_and_saves_json(tmp_path):
             gen.message = ai_msg
             resp = mock.Mock()
             resp.generations = [[gen]]
-            cb.on_llm_end(resp)
+            for cb in self.callbacks:
+                cb.on_llm_end(resp, run_id=uuid4())
             return fake_state, "Hold"
 
         def save_reports(self, final_state, ticker, html=True):
@@ -69,6 +84,7 @@ def test_run_baseline_measurement_records_metrics_and_saves_json(tmp_path):
             "RELIANCE.NS",
             "2026-12-18",
             results_dir=Path(tmp_path),
+            min_interval_seconds=0.0,
         )
 
     assert summary["ticker"] == "RELIANCE.NS"
