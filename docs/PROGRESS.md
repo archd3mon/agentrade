@@ -12,5 +12,6 @@
 - Verified upstream baseline checks:
   - `ruff check .` passed (`All checks passed!`).
   - `pytest` passed: `1407 passed, 6 skipped, 1 deselected in 57.99s` (skips are POSIX-only tests on Windows and optional `bedrock` extra).
-- Added `.gitignore` guards for private data/inbox/cache/DBs and `docs/UPSTREAM_DIFF.md`; committing and pushing baseline to `origin`.
-- Next: run `v0.7.1` unchanged on one `.NS` stock (`RELIANCE.NS`) with Google AI Studio free tier to measure LLM calls, tokens, latency, and failures.
+- Added `.gitignore` guards for private data/inbox/cache/DBs and `docs/UPSTREAM_DIFF.md`; pushed baseline commit `726773a` to `origin/main`.
+- Added `scripts/measure_baseline_run.py` and `tests/test_measure_baseline.py` to measure LLM calls, token usage, latency, and data-gap sentinels on an unchanged `v0.7.1` run.
+- Next: populate `GOOGLE_API_KEY` in local `.env` (git-ignored) and execute the live `RELIANCE.NS` baseline run.

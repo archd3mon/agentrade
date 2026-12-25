@@ -11,3 +11,4 @@ License: Apache-2.0 (original `LICENSE` preserved; original authors credited; no
 
 ## Added Project Files (Non-Core Docs / Tooling)
 - `docs/PROBLEM.md`, `docs/RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/EVAL.md`, `docs/PLAN.md`, `docs/RISKS.md`, `docs/PROGRESS.md`, `docs/UPSTREAM_DIFF.md`
+- `scripts/measure_baseline_run.py`, `tests/test_measure_baseline.py` (Phase 1 baseline measurement & mocked unit test)
