@@ -37,6 +37,13 @@ def _known_xml_basenames(inbox_dir: Path) -> tuple[set[str], set[str]]:
                 url = (row.get("** XBRL") or "").strip()
                 if url:
                     fr_names.add(Path(urlparse(url).path).name)
+    for p in inbox_dir.glob("CF-Integrated-Filing-*.csv"):
+        with p.open("r", encoding="utf-8-sig", newline="") as fh:
+            for raw_row in csv.DictReader(fh):
+                row = {k.strip(): (v or "").strip() for k, v in raw_row.items() if k}
+                url = row.get("XBRL", "")
+                if url:
+                    fr_names.add(Path(urlparse(url).path).name)
     for p in inbox_dir.glob("CF-Shareholding-Pattern-equities-*.csv"):
         with p.open("r", encoding="utf-8-sig", newline="") as fh:
             for row in csv.DictReader(fh):
@@ -58,7 +65,11 @@ def claim_manual_downloads(downloads_dir: Path, inbox_dir: Path) -> list[Path]:
 
     moved: list[Path] = []
     # First claim CSVs so _known_xml_basenames sees newly downloaded CF-*.csv manifests too.
-    for pattern in ("CF-FR-equities-*.csv", "CF-Shareholding-Pattern-equities-*.csv"):
+    for pattern in (
+        "CF-FR-equities-*.csv",
+        "CF-Integrated-Filing-*.csv",
+        "CF-Shareholding-Pattern-equities-*.csv",
+    ):
         for src in sorted(downloads_dir.glob(pattern)):
             dst = inbox_dir / src.name
             if not dst.exists():
@@ -70,7 +81,9 @@ def claim_manual_downloads(downloads_dir: Path, inbox_dir: Path) -> list[Path]:
         name = src.name
         if name in shp_names or name.upper().startswith("SHP_"):
             dst = shp_dir / name
-        elif name in fr_names or name.upper().startswith(("BANKING_", "IND_AS_", "INSURANCE_")):
+        elif name in fr_names or name.upper().startswith(
+            ("BANKING_", "IND_AS_", "INSURANCE_", "INTEGRATED_FILING_")
+        ):
             dst = results_dir / name
         else:
             continue
@@ -82,34 +95,51 @@ def claim_manual_downloads(downloads_dir: Path, inbox_dir: Path) -> list[Path]:
 
 
 def missing_xbrl_links(inbox_dir: Path, db_path: Path) -> dict[str, list[dict[str, str]]]:
-    """Return missing Consolidated 2025-2026 XBRL URLs referenced by downloaded CF-FR CSVs."""
+    """Return missing Consolidated 2025-2026 XBRL URLs referenced by downloaded CF-FR/Integrated CSVs."""
     store = IndiaPITStore(db_path)
     local_xmls = {p.name for p in inbox_dir.rglob("*.xml")}
-    missing: dict[str, list[dict[str, str]]] = {}
+    selected_by_cell: dict[tuple[str, str], dict[str, str]] = {}
 
-    for csv_path in sorted(inbox_dir.glob("CF-FR-equities-*.csv")):
+    csv_specs = [
+        ("fr", p) for p in sorted(inbox_dir.glob("CF-FR-equities-*.csv"))
+    ] + [
+        ("if", p) for p in sorted(inbox_dir.glob("CF-Integrated-Filing-*.csv"))
+    ]
+
+    for kind, csv_path in csv_specs:
         with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
-            for row in csv.DictReader(fh):
+            for raw_row in csv.DictReader(fh):
+                row = {k.strip(): (v or "").strip() for k, v in raw_row.items() if k}
+                raw_period = row.get("PERIOD ENDED") if kind == "fr" else row.get("QUARTER END DATE")
                 try:
-                    period_end = _parse_nse_date(row.get("PERIOD ENDED"))
+                    period_end = _parse_nse_date(raw_period)
                 except ValueError:
                     continue
                 if period_end not in TARGET_QUARTERS:
                     continue
-                scope_raw = (row.get("CONSOLIDATED / NON-CONSOLIDATED") or "").lower()
-                if "non-consolidated" in scope_raw or "standalone" in scope_raw:
+                scope_raw = (
+                    row.get("CONSOLIDATED / NON-CONSOLIDATED")
+                    if kind == "fr"
+                    else row.get("CONSOLIDATED / STANDALONE")
+                ) or ""
+                scope_lower = scope_raw.lower()
+                if "non-consolidated" in scope_lower or "standalone" in scope_lower:
                     continue
-                url = (row.get("** XBRL") or "").strip()
+                url = row.get("** XBRL", "") if kind == "fr" else row.get("XBRL", "")
                 if not url:
                     continue
                 xml_name = Path(urlparse(url).path).name
                 if xml_name in local_xmls:
                     continue
+                sym = (row.get("SYMBOL") or "").upper()
                 company = (row.get("COMPANY NAME") or csv_path.name).strip()
-                # Check if already ingested from another source
                 ticker_match = next(
-                    (u.nse_symbol for u in load_universe() if u.company_name.lower() == company.lower()),
-                    company,
+                    (
+                        u.nse_symbol
+                        for u in load_universe()
+                        if (sym and u.nse_symbol == sym) or u.company_name.lower() == company.lower()
+                    ),
+                    sym or company,
                 )
                 existing = {
                     f["period_end"]
@@ -117,9 +147,22 @@ def missing_xbrl_links(inbox_dir: Path, db_path: Path) -> dict[str, list[dict[st
                 }
                 if period_end in existing:
                     continue
-                missing.setdefault(ticker_match, []).append(
-                    {"period_end": period_end, "xml": xml_name, "url": url}
-                )
+                # Keep the first (newest-first) row per (ticker, period_end), preferring Revisions.
+                key = (ticker_match, period_end)
+                is_rev = "revision" in (row.get("TYPE OF SUBMISSION") or "").lower()
+                if key not in selected_by_cell or is_rev:
+                    selected_by_cell[key] = {
+                        "ticker": ticker_match,
+                        "period_end": period_end,
+                        "xml": xml_name,
+                        "url": url,
+                    }
+
+    missing: dict[str, list[dict[str, str]]] = {}
+    for (_, _), item in sorted(selected_by_cell.items()):
+        missing.setdefault(item["ticker"], []).append(
+            {"period_end": item["period_end"], "xml": item["xml"], "url": item["url"]}
+        )
     return missing
 
 

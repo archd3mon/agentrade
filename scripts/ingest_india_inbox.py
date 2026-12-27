@@ -16,6 +16,9 @@ from tradingagents.india.universe import load_universe
 from tradingagents.india.xbrl_parser import parse_results_xbrl, parse_shp_xbrl
 
 _CF_FR_RE = re.compile(r"^CF-FR-equities-([A-Za-z0-9&]+?)(?:-\d{2}-|\.csv)", re.IGNORECASE)
+_CF_IF_RE = re.compile(
+    r"^CF-Integrated-Filing-.*?-([A-Za-z0-9&]+?)(?:-\d{2}-|\.csv)", re.IGNORECASE
+)
 _CF_SHP_RE = re.compile(
     r"^CF-Shareholding-Pattern-equities-([A-Za-z0-9&]+?)(?:-\d{2}-|\.csv)", re.IGNORECASE
 )
@@ -184,6 +187,56 @@ def ingest_nse_cf_csvs(
                         )
                     counts["results_periods"] += 1
 
+    for csv_path in sorted(inbox_dir.glob("CF-Integrated-Filing-*.csv")):
+        m = _CF_IF_RE.match(csv_path.name)
+        csv_ticker = m.group(1).upper() if m else None
+        with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
+            for raw_row in csv.DictReader(fh):
+                row = {k.strip(): (v or "").strip() for k, v in raw_row.items() if k}
+                counts["matched_fr_csv_rows"] += 1
+                xml_name = _url_basename(row.get("XBRL"))
+                if not xml_name or xml_name not in local_xmls:
+                    continue
+                ticker = (
+                    (row.get("SYMBOL") or "").upper()
+                    or csv_ticker
+                    or _ticker_from_company_name(row.get("COMPANY NAME"))
+                )
+                if not ticker:
+                    continue
+                bcast_raw = (
+                    row.get("EXCHANGE DISSEMINATION TIME")
+                    or row.get("REVISED DATE/TIME")
+                    or row.get("BROADCAST DATE/TIME")
+                )
+                bcast_iso = _parse_nse_dt(bcast_raw)
+                raw_scope = (row.get("CONSOLIDATED / STANDALONE") or "").lower()
+                scope = (
+                    "standalone"
+                    if "non-consolidated" in raw_scope or "standalone" in raw_scope
+                    else "consolidated"
+                )
+                raw_aud = (row.get("AUDITED / UNAUDITED") or "").lower()
+                audited = "unaudited" if "un-audit" in raw_aud or "unaudit" in raw_aud else "audited"
+                restated_from = "prior_filing" if "revision" in (row.get("TYPE OF SUBMISSION") or "").lower() else None
+                xml_path = local_xmls[xml_name]
+                periods = parse_results_xbrl(xml_path, default_scope=scope, default_audited=audited)
+                for p in periods:
+                    if not verify_only:
+                        store.upsert_financial_filing(
+                            ticker=ticker,
+                            period_end=p.period_end,
+                            period_type=p.period_type,
+                            scope=p.scope,
+                            audited=p.audited,
+                            taxonomy=p.taxonomy,
+                            broadcast_ts=bcast_iso,
+                            source_file=str(xml_path.relative_to(inbox_dir)),
+                            metrics_inr=p.metrics_inr,
+                            restated_from=restated_from,
+                        )
+                    counts["results_periods"] += 1
+
     return counts
 
 
@@ -198,6 +251,7 @@ def ingest_manifest(
     has_cf_csvs = bool(
         list(inbox_dir.glob("CF-Shareholding-Pattern-equities-*.csv"))
         or list(inbox_dir.glob("CF-FR-equities-*.csv"))
+        or list(inbox_dir.glob("CF-Integrated-Filing-*.csv"))
     )
     if not manifest.is_file() and not has_cf_csvs:
         raise FileNotFoundError(f"Missing inbox manifest or NSE CF CSVs in: {inbox_dir}")
