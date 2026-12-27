@@ -21,5 +21,6 @@ License: Apache-2.0 (original `LICENSE` preserved; original authors credited; no
 - Docs: `docs/PROBLEM.md`, `docs/RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/EVAL.md`, `docs/PLAN.md`, `docs/RISKS.md`, `docs/PROGRESS.md`, `docs/UPSTREAM_DIFF.md`
 - Reference data: `data/reference/universe.json`, `data/reference/nse_holidays.csv`
 - India data layer: `tradingagents/india/{__init__.py,universe.py,calendar.py,costs.py,xbrl_parser.py,store.py,fundamentals.py,macro.py,news_gdelt.py}`
-- Scripts: `scripts/measure_baseline_run.py`, `scripts/ingest_india_inbox.py`, `scripts/audit_social_coverage.py`
-- Tests: `tests/test_measure_baseline.py`, `tests/test_india_universe_calendar_costs.py`, `tests/test_india_xbrl_and_store.py`, `tests/test_india_pit_leakage.py`, `tests/test_india_prompts.py`
+- Evaluation harness: `tradingagents/eval/{__init__.py,metrics.py,baselines.py,cache.py,forward_log.py}`
+- Scripts: `scripts/measure_baseline_run.py`, `scripts/ingest_india_inbox.py`, `scripts/audit_social_coverage.py`, `scripts/inbox_status.py`, `scripts/run_eval_grid.py`
+- Tests: `tests/test_measure_baseline.py`, `tests/test_india_universe_calendar_costs.py`, `tests/test_india_xbrl_and_store.py`, `tests/test_india_pit_leakage.py`, `tests/test_india_prompts.py`, `tests/test_inbox_status.py`, `tests/test_eval_harness.py`
