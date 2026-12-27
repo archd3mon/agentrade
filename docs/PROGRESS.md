@@ -54,3 +54,24 @@
   - Verified Fundamentals Analyst cited exact ingested Q3 FY25 Banking XBRL figures (`₹85,040.17 Cr` Interest Earned, `₹112,193.94 Cr` Total Income, `₹23,972.87 Cr` PBT, `₹17,656.61 Cr` Net Profit, `₹23.11` Basic EPS) and honestly flagged withheld Balance Sheet / Cash Flow and `NO_DATA_AVAILABLE` Shareholding.
   - Caught & fixed a real banking XBRL quirk: consolidated banking filings report `0.00%` for Gross/Net NPA (which caused the LLM to praise "0.00% NPA"); `fundamentals.py` now renders `0.0%` consolidated NPA as `N/A in consolidated banking XBRL (check standalone filing)`.
 - Next: Phase 4 — Evaluation harness (`tradingagents/eval/`), baselines, ablations, Indian cost/tax metrics, CIs, and SHA-256 forward paper-trading log.
+
+## 2026-12-27 — Phase 4 Harness & Zero-LLM Baselines Completed (branch `feat/phase4-evaluation`)
+- Built `tradingagents/eval/`:
+  - `metrics.py`: `classify_cutoff` (`PRE_CUTOFF` / `POST_CUTOFF` / `FORWARD`), `evaluate_cells` (Indian delivery costs + `20.8%` STCG on realized gains only, per-rating hit rates, turnover, `compute_max_drawdown`, 10,000-draw `date_clustered_bootstrap_ci`), and `compute_run_variance`.
+  - `baselines.py`: NSE holiday-aware monthly grid (`DEV`: `2026-01-01, 2026-02-02, 2026-03-02, 2026-04-01` = 40 cells; `HELD_OUT`: `2026-05-04, 2026-06-01, 2026-07-01, 2026-08-03, 2026-09-01, 2026-10-01` = 60 cells), `Nifty 50 Buy & Hold`, `Stock Buy & Hold`, strict-PIT `Momentum Rule` (`20d > 60d & Close > 50SMA`), seeded 1,000-draw `Random Null`, and `run_single_prompt_llm_baseline`.
+  - `cache.py`: Thread-safe SQLite `DiskLLMCache` + `CachedChatModel` (`invoke`, `bind_tools`, `with_structured_output`) + `cached_tier_clients` wrapper for zero-upstream-diff replay across ablation runs.
+  - `forward_log.py`: `commit_forward_call` (git-ignored private JSON + public `data/forward_commitments.jsonl` SHA-256 digest), `verify_commitment`, and `filter_publishable_calls` enforcing the strict `>= 45`-day release floor.
+- Added CLI runner `scripts/run_eval_grid.py` and unit suite `tests/test_eval_harness.py` (`9` tests + `test_layering.py` verified passing).
+- **Executed Real 2026 Price Baselines (`holding_days=20`, `--baselines-only`, zero LLM calls):**
+  - **Dev Split (40/40 settled, 0 skipped):**
+    - Nifty 50 B&H: mean net return `-2.48%`, max drawdown `-14.93%`
+    - Stock B&H (EW): mean net return `-2.62%`, alpha vs bench `-0.14%` (95% CI `[-1.11%, +0.81%]`), max DD `-15.96%`
+    - Momentum Rule (3 `Buy`, 37 `Hold`, turnover `7.5%`): mean net alpha vs bench `-0.15%`, `Buy` hit rate `66.67%`
+    - Random Uniform Null (1,000 draws): mean net alpha `-0.40%` (std `0.08%`, 5th–95th `[-0.53%, -0.27%]`)
+  - **Held-Out Split (60/60 settled, 0 skipped):**
+    - Nifty 50 B&H: mean net return `-0.46%`, max drawdown `-8.37%`
+    - Stock B&H (EW): mean net return `-0.72%`, alpha vs bench `-0.27%` (95% CI `[-1.41%, +0.91%]`), max DD `-10.38%`
+    - Momentum Rule (12 `Buy`, 48 `Hold`, turnover `20.0%`): mean net alpha vs bench `-0.34%`, `Buy` hit rate `41.67%`
+    - Random Uniform Null (1,000 draws): mean net alpha `-0.56%` (std `0.08%`, 5th–95th `[-0.69%, -0.44%]`)
+- **Deferred (awaiting user's 2025–2026 Integrated Filing Financial Results XMLs & free-tier batch execution plan):** Multi-cell LLM runs (`single_prompt`, Arms `A`/`B`/`C`, 3x repeatability, and first `FORWARD` SHA-256 commitment batch).
+- Next: Once 2025–2026 financial XMLs are ingested (or if proceeding directly to Phase 5 UI), run cached LLM grid / build static site from exported evaluation + commitment JSONs.
