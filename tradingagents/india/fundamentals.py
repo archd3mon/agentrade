@@ -35,6 +35,10 @@ def _effective_date(as_of_date: str | None) -> str:
     return get_current_date()
 
 
+def _fmt_pct(val: float | None) -> str:
+    return f"{val}%" if val is not None else "N/A (CSV export omits detail)"
+
+
 def _format_metric(name: str, value: float | None, *, scope: str = "consolidated") -> str:
     if value is None:
         return "N/A"
@@ -144,14 +148,14 @@ def get_fundamentals(ticker: str, as_of_date: str | None = None) -> str:
         s = shp_list[0]
         parts.append(f"## Shareholding & Promoter Pledging (quarter end {s['quarter_end']})")
         parts.append(f"[Source: {s['source_file']} | Broadcast: {s['broadcast_ts']}]")
-        parts.append(f"- Promoter & Promoter Group: {s['promoter_pct']}%")
-        parts.append(f"- Public: {s['public_pct']}%")
+        parts.append(f"- Promoter & Promoter Group: {_fmt_pct(s['promoter_pct'])}")
+        parts.append(f"- Public: {_fmt_pct(s['public_pct'])}")
         if s.get("fii_pct") is not None:
             parts.append(f"- FII/FPI: {s['fii_pct']}%")
         if s.get("dii_pct") is not None:
             parts.append(f"- DII/MF: {s['dii_pct']}%")
         parts.append(
-            f"- Promoter Shares Pledged (% of promoter): {s.get('pledged_pct_of_promoter')}%"
+            f"- Promoter Shares Pledged (% of promoter): {_fmt_pct(s.get('pledged_pct_of_promoter'))}"
         )
         parts.append("")
 
@@ -230,9 +234,10 @@ def get_shareholding_pattern(ticker: str, as_of_date: str | None = None) -> str:
     lines = [f"# Shareholding Pattern for {ticker.upper()} (point-in-time as of {effective} 15:30 IST)"]
     for s in rows:
         lines.append(
-            f"- Quarter {s['quarter_end']}: Promoter={s['promoter_pct']}%, "
-            f"Public={s['public_pct']}%, FII={s['fii_pct']}%, DII={s['dii_pct']}%, "
-            f"Pledged(% of promoter)={s['pledged_pct_of_promoter']}% "
+            f"- Quarter {s['quarter_end']}: Promoter={_fmt_pct(s['promoter_pct'])}, "
+            f"Public={_fmt_pct(s['public_pct'])}, FII={_fmt_pct(s['fii_pct'])}, "
+            f"DII={_fmt_pct(s['dii_pct'])}, "
+            f"Pledged(% of promoter)={_fmt_pct(s['pledged_pct_of_promoter'])} "
             f"[Source: {s['source_file']} | Broadcast: {s['broadcast_ts']}]"
         )
     return "\n".join(lines)

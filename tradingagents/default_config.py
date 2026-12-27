@@ -217,6 +217,9 @@ DEFAULT_CONFIG = build_default_config()
 def build_india_config(*, india_prompts: bool = False) -> dict:
     """Return config wired to point-in-time Indian data vendors and 20-day horizon."""
     cfg = build_default_config()
+    if not os.getenv("TRADINGAGENTS_INDIA_PIT_DB"):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        cfg["india_pit_db_path"] = os.path.join(repo_root, "data", "cache", "india_pit.sqlite")
     cfg["holding_period_days"] = 20
     cfg["india_prompts"] = india_prompts
     # Empirical Phase 2 audit found 0/10 valid Indian coverage on StockTwits & Reddit RSS.
