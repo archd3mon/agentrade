@@ -16,6 +16,7 @@ License: Apache-2.0 (original `LICENSE` preserved; original authors credited; no
 | `tradingagents/agents/analysts/{fundamentals,market,news}_analyst.py` | Appended config-gated `get_india_domain_instruction(...)` (empty when `india_prompts=False`); added `INDIA_TOOLS` (`get_shareholding_pattern`, `get_corporate_actions`) in `fundamentals_analyst.py`. | Phase 3 |
 | `tradingagents/graph/{setup,trading_graph}.py` | Wired `INDIA_TOOLS` for `fundamentals` when `india_prompts=True`; added offline historical `universe.json` identity check in `resolve_instrument_context`. | Phase 3 |
 | `tradingagents/agents/{managers/*,trader/trader,risk_mgmt/*}.py` | Appended config-gated `get_india_domain_instruction(...)` (`manager`, `trader`, `risk`). | Phase 3 |
+| `tradingagents/dataflows/symbols.py` | Allowed `&` in `_TICKER_PATH_RE` so NSE symbols like `M&M.NS` pass path-component validation. | Phase 4 |
 
 ## Added Project Files
 - Docs: `docs/PROBLEM.md`, `docs/RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/EVAL.md`, `docs/PLAN.md`, `docs/RISKS.md`, `docs/PROGRESS.md`, `docs/UPSTREAM_DIFF.md`
