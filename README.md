@@ -70,6 +70,7 @@ All runs below use `gemini-3.5-flash-lite` (verified cutoff `2026-03-31`), `20`-
 | Nifty 50 Buy & Hold (`^NSEI`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.46%` | `0.00%` | Max DD `-8.37%` |
 | Equal-Weight Stock B&H | Held-Out (`May–Oct 2026`) | `60/60` | `-0.72%` | `-0.27%` | 95% CI `[-1.41%, +0.91%]` |
 | Momentum (`20d>60d & Close>50SMA`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.80%` | `-0.34%` | `Buy` hit rate `41.67%` (`n=12`) |
+| Single-Prompt LLM Baseline | Held-Out (`May–Oct 2026`) | `60/60` | `-0.95%` | `-0.49%` | All `POST_CUTOFF`; 95% CI `[-1.57%, +0.54%]`; null `p=0.138` |
 
 Full per-phase logs, token budgets, and limitations are documented in [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/RISKS.md`](docs/RISKS.md).
 

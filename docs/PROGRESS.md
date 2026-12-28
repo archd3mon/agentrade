@@ -86,4 +86,9 @@
 - **Completed Dev `Arm C` Smoke (`dev_c_v1`, `2026-04-01`, `10/10` cells, all `POST_CUTOFF`, `238` LLM calls, `1,349,464` in / `99,497` out tokens, `24m45s`):**
   - Ratings: `Overweight: 6`, `Hold: 4` (`turnover: 60.0%`).
   - Mean net return `+5.66%` vs Nifty 50 `+5.81%` (`-0.15%` net alpha vs Nifty; `-0.73%` vs Stock B&H); `Overweight` hit rate `50.0%` (`-1.07%` gross alpha), `Hold` `+3.04%` gross alpha; Empirical Random Null `p = 0.2577`.
-- Next: Batch Held-Out grid (`60` `single_prompt` + `Arms A, B, C × 60` + `10 × 3` repeatability) across daily `500 RPD` free-tier windows on `gemini-3.5-flash-lite` (`--model-cutoff 2026-03-31`) and start post-15:30 IST `FORWARD` SHA-256 commitments.
+- **Completed Held-Out `single_prompt` Baseline (`heldout_sp_v1`, `60/60` cells, all `POST_CUTOFF`, `gemini-3.5-flash-lite`, `60` LLM calls, `38m19s`):**
+  - Ratings: `Hold: 31`, `Overweight: 17`, `Buy: 8`, `Underweight: 4` (`turnover: 41.67%`).
+  - Mean net return `-0.95%` vs Nifty 50 `-0.46%` (`-0.49%` net alpha vs Nifty, 95% CI `[-1.57%, +0.54%]`; `-0.22%` vs Stock B&H); max drawdown `-11.24%`.
+  - By rating: `Buy` hit rate `37.5%` (`-1.91%` gross alpha), `Overweight` `58.82%` (`-0.04%`), `Underweight` `50.0%` (`+2.00%`), `Hold` (`n=31`) `-0.26%`; Empirical Random Null `p = 0.1379`.
+- **Built & Exported Phase 5 Static Website (`site/`, `export_site.py`, `scripts/export_site.py`):** Verified `110` published analyses exported into `site/data/` (`>= 45`-day lag, price targets scrubbed, winners + losers preserved) and rewrote `README.md`.
+- Next: Batch Held-Out multi-agent ablations (`Arms A, B, C × 60` + `10 × 3` repeatability) across daily `500 RPD` free-tier windows on `gemini-3.5-flash-lite` (`--model-cutoff 2026-03-31`) and start post-15:30 IST `FORWARD` SHA-256 commitments.
