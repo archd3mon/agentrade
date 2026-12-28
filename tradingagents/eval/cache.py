@@ -184,20 +184,35 @@ class CachedChatModel(Runnable[Any, Any]):
             return _decode_output(payload_type, payload_json, self.schema)
 
         last_exc: Exception | None = None
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 result = self.inner.invoke(input, config=config, **kwargs)
                 break
             except Exception as exc:
                 exc_name = type(exc).__name__
-                is_transient = isinstance(exc, (TimeoutError, ConnectionError)) or any(
-                    tok in exc_name
-                    for tok in ("RemoteProtocolError", "ReadError", "ConnectError", "ProtocolError")
+                msg_low = str(exc).lower()
+                is_quota = "quota" in msg_low or "daily" in msg_low
+                is_transient = (
+                    isinstance(exc, (TimeoutError, ConnectionError))
+                    or any(
+                        tok in exc_name
+                        for tok in ("RemoteProtocolError", "ReadError", "ConnectError", "ProtocolError")
+                    )
+                    or (
+                        not is_quota
+                        and (
+                            "503" in msg_low
+                            or "unavailable" in msg_low
+                            or "temporarily" in msg_low
+                            or "high demand" in msg_low
+                            or "429" in msg_low
+                        )
+                    )
                 )
-                if not is_transient or attempt == 2:
+                if not is_transient or attempt == 3:
                     raise
                 last_exc = exc
-                time.sleep(3.0 * (attempt + 1))
+                time.sleep(5.0 * (2**attempt))
         else:  # pragma: no cover
             raise last_exc  # type: ignore[misc]
         payload_type, payload_json = _encode_output(result)
