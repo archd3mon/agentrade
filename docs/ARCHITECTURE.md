@@ -47,13 +47,17 @@ tradingagents/
   eval/
     __init__.py
     baselines.py         # Buy-and-hold (stock & Nifty 50), 20d/60d momentum, random rating, single-prompt LLM
-    metrics.py           # Post-cost alpha, hit rate by rating, max drawdown, Sharpe/Sortino, turnover, bootstrap CIs
+    cache.py             # SQLite DiskLLMCache & CachedChatModel wrapper (tool-bound & structured output)
+    metrics.py           # Post-cost/STCG alpha, hit rate by rating, max drawdown, date-clustered bootstrap CIs
     forward_log.py       # Private forward log + SHA-256 commit-hash writer + 45-day public release filter
-    export_site.py       # Static JSON exporter (enforces >=45-day lag, strips raw vendor text & price targets)
+    export_site.py       # (Phase 5) Static JSON exporter (enforces >=45-day lag, strips raw vendor text & price targets)
 scripts/
-  ingest_india_inbox.py  # CLI to validate & ingest manually downloaded XBRL/SHP/RBI files from data/inbox/
-  run_eval_grid.py       # CLI to run dev/held-out grids with LLM response caching & token/call counter
-site/                    # Static public website (plain HTML/CSS/JS or lightweight Astro/11ty build -> dist/)
+  audit_social_coverage.py # Empirical StockTwits/Reddit/GDELT coverage audit across universe
+  inbox_status.py          # Claim Downloads, inspect 10-stock filing coverage, list missing XML URLs
+  ingest_india_inbox.py    # CLI to validate & ingest manually downloaded XBRL/CF-CSV/SHP/RBI files
+  measure_baseline_run.py  # Single-ticker token/call/gap instrumentation runner
+  run_eval_grid.py         # CLI to run baselines, ablations, repeatability, and forward logs
+site/                      # (Phase 5) Static public website (plain HTML/CSS/JS -> dist/)
 ```
 
 ---

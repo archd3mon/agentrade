@@ -4,7 +4,7 @@ Every step follows the working rule: implement one small step -> run tests -> ve
 
 ---
 
-## Phase 0: Plan & Research (Current Phase)
+## Phase 0: Plan & Research (Completed 2026-12-25)
 - [x] Clone/inspect upstream `v0.7.1` and `v1.0.4` in scratch; verify all Starting Facts.
 - [x] Verify SEBI 30-day lag circular, NSE/BSE/Yahoo ToS, GDELT/RBI sources, free LLM quotas, and static hosting tiers.
 - [x] Write `docs/PROBLEM.md`, `docs/RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/EVAL.md`, `docs/PLAN.md`, `docs/RISKS.md`.
@@ -12,63 +12,34 @@ Every step follows the working rule: implement one small step -> run tests -> ve
 
 ---
 
-## Phase 1: Repository Setup & Upstream `v0.7.1` Baseline on One `.NS` Stock
-1. **Step 1.1 — Fork, Pin & CI:**
-   - Initialize `Tauric-India` repo at tag `v0.7.1` (`c4544913a14ed3df5f1ed7b9e8483270ce20682a`), configure `origin` (user fork) + `upstream` (`TauricResearch/TradingAgents`), preserve `LICENSE`, add `docs/PROGRESS.md`, `docs/UPSTREAM_DIFF.md`, `.gitignore` (blocking `.env`, `data/inbox/`, `data/forward_private/`, `results/`), secret-scan pre-push check, and verify existing `.github/workflows/ci.yml` (`ruff` + `pytest -q` + clean-install smoke).
-   - **Test:** `pytest -q` and `ruff check .` pass on clean `v0.7.1` checkout.
-   - **DoD:** Green CI on first push.
-2. **Step 1.2 — Free-Tier Smoke Run on `RELIANCE.NS`:**
-   - Check user's configured free LLM provider limits (Google AI Studio / Groq / OpenRouter), add a deterministic LLM/tool call-counter & token-usage callback wrapper in `scripts/measure_run.py`, and run `v0.7.1` unchanged on **1 `.NS` stock** (`RELIANCE.NS`) for a recent date.
-   - **Test:** Unit test for callback token/call counter with mocked LLM; live 1-stock smoke run completes and logs exact calls, tokens, latency, and failures (expected: withheld fundamentals on historical date, sparse/absent StockTwits/Reddit, US-centric news/macro prompts).
-   - **DoD:** Recorded baseline report + cost/token/failure note in `docs/PROGRESS.md`.
+## Phase 1: Repository Setup & Upstream `v0.7.1` Baseline (Completed 2026-12-25)
+- [x] Verify existing `.github/workflows/ci.yml`, initialize `Tauric-India` at `v0.7.1`, run baseline tests (`1407 passed`), and log `RELIANCE.NS` unchanged run (`25` calls, `162,323` tokens, `175.06s`).
 
 ---
 
-## Phase 2: Point-in-Time India Data Layer + Leakage Tests
-1. **Step 2.1 — Universe, Calendar & Cost Module (`tradingagents/india/universe.py`, `calendar.py`, `costs.py`):**
-   - Commit `data/reference/universe.json` (10 stocks) and `data/reference/nse_holidays.csv`; implement IST `15:30` market-close cutoff and Indian equity delivery cost/tax calculator.
-   - **Test:** Unit tests for NSE holiday skipping, `15:30 IST` boundary (15:29 vs 15:31), and exact INR delivery charges + 20.8% STCG math.
-   - **DoD:** 100% unit test pass.
-2. **Step 2.2 — Manual Inbox Ingestion & XBRL Parser (`tradingagents/india/xbrl_parser.py`, `store.py`, `scripts/ingest_india_inbox.py`):**
-   - Author downloads 2–4 real sample XBRL filings (1 Ind-AS General e.g. `RELIANCE` + 1 Banking e.g. `HDFCBANK` + 1 Reg. 31 Shareholding Pattern) into `data/inbox/`.
-   - Build deterministic XBRL parser handling Lakhs/Crores -> exact INR, `standalone`/`consolidated`, `audited`/`unaudited`, restatement versioning, and promoter holding/pledge %.
-   - **Test:** Fixture-based unit tests (using synthetic/anonymized XBRL XML test fixtures in `tests/fixtures/`) verifying unit scaling, banking vs. Ind-AS tag extraction, restatement version selection `as_of`, and rejection of missing `broadcast_ts`.
-   - **DoD:** Sample real filings ingest cleanly into SQLite PIT store with verified numbers.
-3. **Step 2.3 — India Fundamentals Vendor & Router Integration (`tradingagents/india/fundamentals.py`, `dataflows/router.py`, `default_config.py`):**
-   - Wire `india_xbrl` into `VENDOR_METHODS` (`get_fundamentals`, `get_balance_sheet`, `get_cashflow`, `get_income_statement`) plus `get_shareholding_pattern` and `get_corporate_actions`. Update `settlement.py`/`ohlcv.py` IST handling and `schemas.py` `₹` stripping.
-   - **Test:** **Strict leakage tests** proving a filing with `broadcast_ts = 2026-01-16 16:42 IST` is invisible on `2026-01-16` and visible on `2026-01-19`, and a later restatement is invisible before its broadcast date.
-   - **DoD:** `pytest -q` + leakage tests pass; `docs/UPSTREAM_DIFF.md` updated.
-4. **Step 2.4 — RBI Macro, GDELT News & Social Coverage Audit (`tradingagents/india/macro.py`, `news_gdelt.py`):**
-   - Implement `rbi_macro` (DBIE CSVs + RSS with exact release dates) and `news_gdelt` (GDELT DOC 2.0 with 5s pacing, disk cache, IST cutoff).
-   - Run an empirical **Social Coverage Audit script** measuring actual 7-day StockTwits + Indian-subreddit Reddit hit counts across all 10 tickers; document result and disable `"social"` by default if median < 5 dated posts.
-   - **Test:** Leakage tests for GDELT `seendate` and RBI CPI release lag (e.g., Nov CPI published Dec 12 is invisible on Dec 10); mocked HTTP tests for GDELT 429 retry and cache hits.
-   - **DoD:** Coverage audit logged in `docs/PROGRESS.md`; all Phase 2 tests green.
+## Phase 2: Point-in-Time India Data Layer + Leakage Tests (Completed 2026-12-25)
+- [x] **Step 2.1 — Universe, Calendar & Cost Module** (`universe.py`, `calendar.py`, `costs.py`)
+- [x] **Step 2.2 — Manual Inbox Ingestion & XBRL Parser** (`xbrl_parser.py`, `store.py`, `ingest_india_inbox.py`, `inbox_status.py`; `50/50` 2025–2026 consolidated financial quarters + `10` FY26 annuals + `417` SHP rows ingested)
+- [x] **Step 2.3 — India Fundamentals Vendor & Router Integration** (`fundamentals.py`, `router.py`, `default_config.py`)
+- [x] **Step 2.4 — RBI Macro, GDELT News & Social Coverage Audit** (`macro.py`, `news_gdelt.py`, `audit_social_coverage.py`; `"social"` disabled by default after `0/10` audit)
 
 ---
 
-## Phase 3: India-Aware Prompts & Risk Checks
-1. **Step 3.1 — Config-Gated India Prompts (`india_prompts=True`):**
-   - Add India-specific instructions to `context.py`, `fundamentals_analyst.py`, `news_analyst.py`, `market_analyst.py`, `research_manager.py`, `trader.py`, `portfolio_manager.py`, and risk debaters: `₹ Cr`, Apr–Mar FY, promoter pledging risk, audited vs. unaudited distinction, RBI rate cycle, NSE settlement/circuit/liquidity awareness, and suppression of US-only Polymarket/WallStreetBets references.
-   - **Test:** Prompt integrity tests verifying `india_prompts=False` preserves upstream prompts identically, while `india_prompts=True` injects India rules and `schemas.py` parses `₹` amounts cleanly.
-   - **DoD:** Full dry-run with mocked LLM + 1 live `.NS` run using India PIT data & prompts; inspect report quality manually.
+## Phase 3: India-Aware Prompts & Risk Checks (Completed 2026-12-25)
+- [x] **Step 3.1 — Config-Gated India Prompts (`india_prompts=True`)** and live `HDFCBANK.NS` verification (`Overweight`, `26` calls, `203,239` tokens).
 
 ---
 
-## Phase 4: Evaluation Harness & Forward Paper-Trading Log
-1. **Step 4.1 — Baselines, Metrics & Caching Harness (`tradingagents/eval/`):**
-   - Implement deterministic baselines (Nifty 50 B&H, Stock B&H, Momentum, Random Monte Carlo, Single-Prompt LLM), Indian cost/tax calculator, date-clustered bootstrap CIs, and response caching wrapper.
-   - **Test:** Unit tests on synthetic logs checking cost deduction, 20.8% STCG only on positive net gains, `Hold`/`REVIEW` handling, and bootstrap CI determinism.
-   - **DoD:** Baselines run cleanly on dev period (40 cells).
-2. **Step 4.2 — Dev Sanity Run & Held-Out Grid (Run Once):**
-   - Author completes manual XBRL downloads for all 10 stocks across the dev + held-out quarters.
-   - Run dev grid (verify parsing/errors/tokens, no alpha-tuning on held-out).
-   - Freeze code/prompts, label model knowledge cutoff, and run the **held-out grid ONCE** across Arms A, B, C + Single-Prompt LLM.
-   - **Test:** Integrity check verifying zero missing/corrupted cells and 100% grid completeness (all winners + losers included).
-   - **DoD:** Evaluation report generated and committed (`docs/RESULTS.md` / JSON summary).
+## Phase 4: Evaluation Harness & Forward Paper-Trading Log (Current Phase)
+1. **Step 4.1 — Baselines, Metrics & Caching Harness (`tradingagents/eval/`):** *(Done)*
+   - [x] Implement metrics, Indian costs/taxes, date-clustered CIs, zero-LLM baselines, SQLite `DiskLLMCache`, and CLI runner (`scripts/run_eval_grid.py`).
+   - [x] Execute real 2026 Dev (`40/40`) and Held-Out (`60/60`) price baselines.
+2. **Step 4.2 — Dev Sanity Run & Held-Out Grid (Run Once):** *(In Progress)*
+   - [x] Manual XBRL downloads complete for all 10 stocks (`2025-09-30`..`2026-09-30`).
+   - [ ] Complete Dev sanity runs (`single_prompt` + `Arm C` Dev smoke) and batch Held-Out grid (`Arms A, B, C` + `single_prompt` + `3x` repeatability) under `gemini-3.5-flash-lite` free-tier daily quota.
 3. **Step 4.3 — Forward Paper-Trading Log (`tradingagents/eval/forward_log.py`):**
-   - Start scheduled/manual forward runs on the 10-stock universe; immediately commit `data/forward_commitments.jsonl` (SHA-256 hashes only) after each run; keep raw decisions private until 45 days elapse.
-   - **Test:** Unit test verifying SHA-256 hash determinism and that `export_site.py` strictly refuses any record with `(export_date - trade_date) < 45 days`.
-   - **DoD:** First forward commitments pushed to GitHub.
+   - [x] Implement SHA-256 commitment writer & 45-day publication filter (tested).
+   - [ ] Commit & push first live post-close `FORWARD` predictions.
 
 ---
 

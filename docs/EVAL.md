@@ -21,7 +21,7 @@
 | 9 | `M&M.NS` | `500520` | Mahindra & Mahindra Ltd. | Automobiles | Ind-AS General |
 | 10 | `BAJFINANCE.NS` | `500034` | Bajaj Finance Ltd. | NBFC / Financial Services | Ind-AS NBFC |
 
-*(Pending final confirmation in Phase 0 open questions; frozen before Phase 1.)*
+*(Confirmed & frozen at Phase 0 completion on 2026-12-25. Exact resolved NSE dates: **Dev** = `2026-01-01`, `2026-02-02`, `2026-03-02`, `2026-04-01`; **Held-Out** = `2026-05-04`, `2026-06-01`, `2026-07-01`, `2026-08-03`, `2026-09-01`, `2026-10-01`. Primary free-tier model: `gemini-3.5-flash-lite`, verified cutoff `2026-03-31` -> all 60 Held-Out cells and `2026-04-01` are strictly `POST_CUTOFF`.)*
 
 ---
 

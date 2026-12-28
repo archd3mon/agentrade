@@ -73,5 +73,17 @@
     - Stock B&H (EW): mean net return `-0.72%`, alpha vs bench `-0.27%` (95% CI `[-1.41%, +0.91%]`), max DD `-10.38%`
     - Momentum Rule (12 `Buy`, 48 `Hold`, turnover `20.0%`): mean net alpha vs bench `-0.34%`, `Buy` hit rate `41.67%`
     - Random Uniform Null (1,000 draws): mean net alpha `-0.56%` (std `0.08%`, 5th–95th `[-0.69%, -0.44%]`)
-- **Deferred (awaiting user's 2025–2026 Integrated Filing Financial Results XMLs & free-tier batch execution plan):** Multi-cell LLM runs (`single_prompt`, Arms `A`/`B`/`C`, 3x repeatability, and first `FORWARD` SHA-256 commitment batch).
-- Next: Once 2025–2026 financial XMLs are ingested (or if proceeding directly to Phase 5 UI), run cached LLM grid / build static site from exported evaluation + commitment JSONs.
+- Next: Continue Phase 4 batched Held-Out runs + forward log, then Phase 5 static site.
+
+## 2026-12-28 — Cleanup, Full Inbox Ingestion, Dev `single_prompt` (40/40) & `Arm C` Smoke (10/10)
+- **Full 10-Stock Filing Ingestion:** Added NSE Integrated Filing CSV support (`CF-Integrated-Filing-*`) in `ingest_india_inbox.py` & `inbox_status.py` (`7745fd1`), fixed `build_india_config()` PIT DB path & `N/A` formatting (`26a063e`), isolated eval memory logs (`c7bb5b5`), and allowed `&` in `safe_ticker_component()` for `M&M.NS` (`049a251`). Ingested **50/50** consolidated financial quarters (`2025-09-30`..`2026-09-30`) + **10** FY26 audited annuals (`62` periods total) + `417` SHP rows into `data/cache/india_pit.sqlite`.
+- **Repo & Docs Audit Cleanup:** Removed stale `smoke_sp_*` artifacts, empty eval artifact dir, duplicate `CF-FR-equities-HDFCBANK-25-Dec-2026.csv`, and 4 merged local feature branches; updated `EVAL.md`, `PLAN.md`, `DATA.md`, `ARCHITECTURE.md` to reflect completed Phases 0–3 and frozen dates/cutoff (`gemini-3.5-flash-lite`, `2026-03-31`).
+- **Completed Dev `single_prompt` Baseline (`dev_sp_v1`, `40/40` cells, `gemini-3.5-flash-lite`, `40` LLM calls):**
+  - Cutoff split: `10 POST_CUTOFF` (`2026-04-01`), `30 PRE_CUTOFF`.
+  - Ratings: `Hold: 19`, `Overweight: 10`, `Underweight: 10`, `Buy: 1` (`turnover: 27.5%`).
+  - Mean net return `-2.74%` vs Nifty 50 `-2.48%` (`-0.26%` net alpha vs Nifty, 95% CI `[-1.28%, +0.68%]`; `-0.12%` vs Stock B&H); max drawdown `-16.26%`.
+  - By rating: `Underweight` hit rate `60.0%` (`-1.29%` gross alpha), `Overweight` `40.0%` (`+0.09%`), `Buy` (`n=1`) `0.0%`, `Hold` (`n=19`) `+0.56%`; Empirical Random Null `p = 0.2438`.
+- **Completed Dev `Arm C` Smoke (`dev_c_v1`, `2026-04-01`, `10/10` cells, all `POST_CUTOFF`, `238` LLM calls, `1,349,464` in / `99,497` out tokens, `24m45s`):**
+  - Ratings: `Overweight: 6`, `Hold: 4` (`turnover: 60.0%`).
+  - Mean net return `+5.66%` vs Nifty 50 `+5.81%` (`-0.15%` net alpha vs Nifty; `-0.73%` vs Stock B&H); `Overweight` hit rate `50.0%` (`-1.07%` gross alpha), `Hold` `+3.04%` gross alpha; Empirical Random Null `p = 0.2577`.
+- Next: Batch Held-Out grid (`60` `single_prompt` + `Arms A, B, C × 60` + `10 × 3` repeatability) across daily `500 RPD` free-tier windows on `gemini-3.5-flash-lite` (`--model-cutoff 2026-03-31`) and start post-15:30 IST `FORWARD` SHA-256 commitments.
