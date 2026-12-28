@@ -36,22 +36,18 @@ Every step follows the working rule: implement one small step -> run tests -> ve
    - [x] Execute real 2026 Dev (`40/40`) and Held-Out (`60/60`) price baselines.
 2. **Step 4.2 — Dev Sanity Run & Held-Out Grid (Run Once):** *(In Progress)*
    - [x] Manual XBRL downloads complete for all 10 stocks (`2025-09-30`..`2026-09-30`).
-   - [ ] Complete Dev sanity runs (`single_prompt` + `Arm C` Dev smoke) and batch Held-Out grid (`Arms A, B, C` + `single_prompt` + `3x` repeatability) under `gemini-3.5-flash-lite` free-tier daily quota.
+   - [x] Complete Dev sanity runs (`single_prompt` 40/40 + `Arm C` Dev smoke 10/10); batch Held-Out grid (`single_prompt` in progress + `Arms A, B, C` + `3x` repeatability) under `gemini-3.5-flash-lite` free-tier daily quota.
 3. **Step 4.3 — Forward Paper-Trading Log (`tradingagents/eval/forward_log.py`):**
    - [x] Implement SHA-256 commitment writer & 45-day publication filter (tested).
    - [ ] Commit & push first live post-close `FORWARD` predictions.
 
 ---
 
-## Phase 5: Static Public Website
-1. **Step 5.1 — Safe JSON Exporter (`tradingagents/eval/export_site.py`):**
-   - Export only `>= 45`-day-old runs into `site/data/`, stripping any `Entry Price` / `Stop Loss` price targets, raw Yahoo OHLCV series, and raw third-party article bodies.
-   - **Test:** Automated compliance test asserting every exported JSON file has `age_days >= 45`, zero forbidden price-target keys, zero API keys, and includes all grid cells.
-   - **DoD:** Validated `site/data/` JSON bundle.
-2. **Step 5.2 — Plain-English Mobile-Friendly Static UI (`site/`):**
-   - Pages: Overview (research-only disclaimer + summary stats), How It Works (plain-English diagram + jargon glossary), Past Analyses (filterable by stock/date across full grid: Bull vs. Bear debate, Risk view, Source citations, What happened afterwards), Evaluation (all baselines, ablations, failures, CIs), Limitations & Methodology.
-   - **Test:** Responsive layout check + automated link/JSON validation check in CI; browser visual verification.
-   - **DoD:** Local static build verified end-to-end.
+## Phase 5: Static Public Website (Completed 2026-12-28; re-exported as Held-Out finishes)
+1. **Step 5.1 — Safe JSON Exporter (`tradingagents/eval/export_site.py`, `scripts/export_site.py`):** *(Done)*
+   - [x] Exports `>= 45`-day-old runs into `site/data/`, scrubbing `Entry Price` / `Stop Loss` / directives and preserving all winners + losers (`tests/test_export_site.py`).
+2. **Step 5.2 — Plain-English Mobile-Friendly Static UI (`site/`):** *(Done)*
+   - [x] Plain HTML/CSS/JS views: Overview, How It Works (with jargon glossary), Past Analyses (`>=45d` filter + Bull vs Bear + Risk + Sources + 20d outcome modal), Evaluation & Failures, Limitations & SHA-256 Commitments.
 
 ---
 

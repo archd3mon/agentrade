@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>agentrade — Point-in-Time Multi-Agent Research on Indian Equities</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="compliance-banner" role="banner">
+    <strong>Research &amp; Educational Benchmark Only — Not Investment Advice.</strong>
+    Every published analysis is delayed at least <strong>45 calendar days</strong> (exceeding SEBI's 30-day rule). No live signals, no price targets, no brokerage integration. Adapted from <em>TauricResearch/TradingAgents v0.7.1</em> (Apache-2.0); no affiliation.
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark">agentrade</span>
+        <span class="brand-sub">Indian Equities · Point-in-Time LLM Benchmark</span>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-btn active" data-view="overview">Overview</button>
+        <button class="nav-btn" data-view="how-it-works">How It Works</button>
+        <button class="nav-btn" data-view="analyses">Past Analyses (&ge;45d)</button>
+        <button class="nav-btn" data-view="evaluation">Evaluation &amp; Failures</button>
+        <button class="nav-btn" data-view="limitations">Limitations</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="view-overview" class="view active"></section>
+    <section id="view-how-it-works" class="view"></section>
+    <section id="view-analyses" class="view"></section>
+    <section id="view-evaluation" class="view"></section>
+    <section id="view-limitations" class="view"></section>
+  </main>
+
+  <div id="dossier-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel">
+      <button id="modal-close" class="modal-close" aria-label="Close">&times;</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Disclaimer:</strong> All runs shown are historical research experiments delayed &ge;45 days with Indian statutory delivery costs (~23.8 bps round-trip) and 20.8% short-term capital gains tax modeled on realized gains. Nothing on this site constitutes financial, investment, or tax advice. Raw exchange/vendor feeds are never redistributed.
+      </p>
+      <p class="footer-meta">
+        Source code &amp; evaluation protocol: <a href="https://github.com/archd3mon/agentrade" target="_blank" rel="noopener">github.com/archd3mon/agentrade</a> · Based on <a href="https://github.com/TauricResearch/TradingAgents" target="_blank" rel="noopener">TauricResearch/TradingAgents</a> (Apache-2.0)
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

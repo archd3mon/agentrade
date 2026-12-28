@@ -164,8 +164,8 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# mkdocs documentation (keep site/ static UI tracked; generated site/data/ waits for Phase 6 deploy)
+/site/data/
 
 # mypy
 .mypy_cache/
