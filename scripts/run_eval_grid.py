@@ -10,10 +10,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
 from cli.stats_handler import StatsCallbackHandler
 from scripts.measure_baseline_run import RateLimitCallbackHandler, summarize_gaps
 from tradingagents.agents.rating import run_rating
 from tradingagents.dataflows.config import set_config
+from tradingagents.dataflows.symbols import safe_ticker_component
 from tradingagents.default_config import build_default_config, build_india_config
 from tradingagents.eval.baselines import (
     MarketOutcome,
@@ -168,6 +171,14 @@ def run_llm_arm(
     tickers = tickers_override or [inst.yf_ticker for inst in universe]
 
     cfg, analysts = _arm_config(arm, model=model, provider=provider)
+    arm_work_dir = out_dir / "artifacts" / f"{run_id}_{arm}_{split}_r{repeat_index}"
+    arm_work_dir.mkdir(parents=True, exist_ok=True)
+    shared_vendor_cache = out_dir.parent / "vendor_cache"
+    shared_vendor_cache.mkdir(parents=True, exist_ok=True)
+    cfg["results_dir"] = str(arm_work_dir / "logs")
+    cfg["data_cache_dir"] = str(shared_vendor_cache)
+    cfg["memory_log_path"] = str(arm_work_dir / "trading_memory.md")
+    cfg["checkpoint_enabled"] = False
     cfg_hash = compute_config_hash(cfg)
     model_id = str(cfg.get("deep_think_llm", "default"))
     set_config(cfg)
@@ -175,6 +186,8 @@ def run_llm_arm(
     cache = DiskLLMCache(cache_db)
     out_dir.mkdir(parents=True, exist_ok=True)
     records_path = out_dir / f"{run_id}_{arm}_{split}_r{repeat_index}.jsonl"
+    reports_dir = out_dir / "reports" / f"{run_id}_{arm}_{split}_r{repeat_index}"
+    reports_dir.mkdir(parents=True, exist_ok=True)
 
     completed_keys: set[tuple[str, str]] = set()
     existing_records: list[dict[str, Any]] = []
@@ -207,6 +220,13 @@ def run_llm_arm(
             rating = res["rating"]
             decision_text = res["response_text"]
             gaps = {}
+            report_payload: dict[str, Any] = {
+                "ticker": ticker,
+                "trade_date": trade_date,
+                "arm": arm,
+                "rating": rating,
+                "final_trade_decision": decision_text,
+            }
         else:
             with cached_tier_clients(cache, repeat_index=repeat_index):
                 ta = TradingAgentsGraph(
@@ -219,9 +239,42 @@ def run_llm_arm(
             rating = run_rating(final_state)
             decision_text = str(final_state.get("final_trade_decision") or "")
             gaps = summarize_gaps(final_state)
+            inv_debate = final_state.get("investment_debate_state") or {}
+            risk_debate = final_state.get("risk_debate_state") or {}
+            report_payload = {
+                "ticker": ticker,
+                "trade_date": trade_date,
+                "arm": arm,
+                "rating": rating,
+                "final_trade_decision": decision_text,
+                "market_report": final_state.get("market_report", ""),
+                "news_report": final_state.get("news_report", ""),
+                "fundamentals_report": final_state.get("fundamentals_report", ""),
+                "sentiment_report": final_state.get("sentiment_report", ""),
+                "bull_history": inv_debate.get("bull_history", ""),
+                "bear_history": inv_debate.get("bear_history", ""),
+                "investment_plan": final_state.get("investment_plan", ""),
+                "trader_investment_plan": final_state.get("trader_investment_plan", ""),
+                "risk_judge_decision": risk_debate.get("judge_decision", ""),
+                "risk_history": risk_debate.get("history", ""),
+            }
 
         elapsed = round(time.monotonic() - t0, 2)
         outcome = None if is_forward else fetch_cell_market_outcome(ticker, trade_date, holding_days=holding_days)
+
+        report_file = reports_dir / f"{safe_ticker_component(ticker)}_{trade_date}.json"
+        report_file.write_text(
+            json.dumps(
+                {
+                    **report_payload,
+                    "gross_return": None if outcome is None else outcome.stock_return,
+                    "bench_return": None if outcome is None else outcome.bench_return,
+                    "exit_date": None if outcome is None else outcome.exit_date,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
         record: dict[str, Any] = {
             "arm": arm,
@@ -318,6 +371,7 @@ def run_llm_arm(
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Phase 4 Indian equity evaluation runner.")
     parser.add_argument("--baselines-only", action="store_true", help="Run zero-LLM price baselines only.")
     parser.add_argument("--arm", choices=["A", "B", "C", "single_prompt"], default="C")

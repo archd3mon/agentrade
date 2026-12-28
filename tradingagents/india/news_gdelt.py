@@ -87,19 +87,20 @@ def _query_gdelt(
             pass
 
     last_exc: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(2):
         _pace_gdelt()
         try:
             resp = requests.get(
                 GDELT_DOC_URL,
                 params=params,
-                timeout=20,
+                timeout=15,
                 headers={"User-Agent": "agentrade-india/0.1"},
             )
             _mark_gdelt_done()
             if resp.status_code == 429:
                 last_exc = RuntimeError("HTTP 429 rate limited by GDELT DOC 2.0")
-                time.sleep(6.0 * (attempt + 1))
+                if attempt == 0:
+                    time.sleep(4.0)
                 continue
             resp.raise_for_status()
             body = (resp.text or "").strip()
