@@ -259,6 +259,24 @@ def test_disk_llm_cache_hits_and_structured_and_tools(tmp_path: Path):
     assert calls["struct"] == 1
 
 
+def test_disk_llm_cache_retries_transient_disconnect(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr("tradingagents.eval.cache.time.sleep", lambda *_: None)
+    attempts = {"n": 0}
+
+    class FlakyModel:
+        def invoke(self, inp, config=None, **kwargs):
+            attempts["n"] += 1
+            if attempts["n"] < 2:
+                raise ConnectionError("Server disconnected without sending a response.")
+            return AIMessage(content="Rating: Hold\nRecovered.")
+
+    cache = DiskLLMCache(tmp_path / "flaky.sqlite")
+    llm = CachedChatModel(FlakyModel(), cache, model_id="fake-1")
+    out = llm.invoke([HumanMessage(content="Ping")])
+    assert out.content == "Rating: Hold\nRecovered."
+    assert attempts["n"] == 2
+
+
 def test_forward_log_sha256_and_45_day_filter(tmp_path: Path):
     priv_dir = tmp_path / "forward_private"
     comm_path = tmp_path / "forward_commitments.jsonl"

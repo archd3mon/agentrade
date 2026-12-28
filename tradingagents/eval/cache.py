@@ -6,6 +6,7 @@ import hashlib
 import json
 import sqlite3
 import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -182,7 +183,23 @@ class CachedChatModel(Runnable[Any, Any]):
             payload_type, payload_json = cached
             return _decode_output(payload_type, payload_json, self.schema)
 
-        result = self.inner.invoke(input, config=config, **kwargs)
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                result = self.inner.invoke(input, config=config, **kwargs)
+                break
+            except Exception as exc:
+                exc_name = type(exc).__name__
+                is_transient = isinstance(exc, (TimeoutError, ConnectionError)) or any(
+                    tok in exc_name
+                    for tok in ("RemoteProtocolError", "ReadError", "ConnectError", "ProtocolError")
+                )
+                if not is_transient or attempt == 2:
+                    raise
+                last_exc = exc
+                time.sleep(3.0 * (attempt + 1))
+        else:  # pragma: no cover
+            raise last_exc  # type: ignore[misc]
         payload_type, payload_json = _encode_output(result)
         self.cache.put(
             key,
