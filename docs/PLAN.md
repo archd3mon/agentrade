@@ -36,10 +36,10 @@ Every step follows the working rule: implement one small step -> run tests -> ve
    - [x] Execute real 2026 Dev (`40/40`) and Held-Out (`60/60`) price baselines.
 2. **Step 4.2 — Dev Sanity Run & Held-Out Grid (Run Once):** *(In Progress)*
    - [x] Manual XBRL downloads complete for all 10 stocks (`2025-09-30`..`2026-09-30`).
-   - [x] Complete Dev sanity runs (`single_prompt` 40/40 + `Arm C` Dev smoke 10/10); batch Held-Out grid (`single_prompt` in progress + `Arms A, B, C` + `3x` repeatability) under `gemini-3.5-flash-lite` free-tier daily quota.
+   - [x] Complete Dev sanity runs (`single_prompt` 40/40 + `Arm C` Dev smoke 10/10) + Held-Out `single_prompt` (60/60); batch remaining Held-Out multi-agent grid (`Arms A, B, C` + `3x` repeatability) under `gemini-3.5-flash-lite` free-tier daily quota.
 3. **Step 4.3 — Forward Paper-Trading Log (`tradingagents/eval/forward_log.py`):**
    - [x] Implement SHA-256 commitment writer & 45-day publication filter (tested).
-   - [ ] Commit & push first live post-close `FORWARD` predictions.
+   - [x] Commit & push first 10 live post-close `FORWARD` SHA-256 commitments (`2026-12-28`, `data/forward_commitments.jsonl`).
 
 ---
 

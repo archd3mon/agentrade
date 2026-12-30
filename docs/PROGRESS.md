@@ -92,3 +92,10 @@
   - By rating: `Buy` hit rate `37.5%` (`-1.91%` gross alpha), `Overweight` `58.82%` (`-0.04%`), `Underweight` `50.0%` (`+2.00%`), `Hold` (`n=31`) `-0.26%`; Empirical Random Null `p = 0.1379`.
 - **Built & Exported Phase 5 Static Website (`site/`, `export_site.py`, `scripts/export_site.py`):** Verified `110` published analyses exported into `site/data/` (`>= 45`-day lag, price targets scrubbed, winners + losers preserved) and rewrote `README.md`.
 - Next: Batch Held-Out multi-agent ablations (`Arms A, B, C × 60` + `10 × 3` repeatability) across daily `500 RPD` free-tier windows on `gemini-3.5-flash-lite` (`--model-cutoff 2026-03-31`) and start post-15:30 IST `FORWARD` SHA-256 commitments.
+
+## 2026-12-30 — Forward Commitments Completed (`10/10`) & Held-Out `Arm C` Started
+- **Completed & Verified First Live `FORWARD` Batch (`fwd_20261228`, `10/10` stocks, `Arm C`, `gemini-3.5-flash-lite`):**
+  - Added transient HTTP disconnect & `503 UNAVAILABLE` retry logic inside `CachedChatModel.invoke` (`b744d49`, `9377a72`).
+  - Verified `10/10` SHA-256 commitments (`data/forward_commitments.jsonl`) against private dossiers in `data/forward_private/` (git-ignored).
+  - Re-exported `site/data/`: `110` published analyses (`>=45d`), `10` forward commitments withheld (`withheld_under_45d: 10`, `n_forward_released: 0` until >= 45 days elapse).
+- Next: Run multi-day Held-Out multi-agent ablation batches (`heldout_c_v1`, `Arm B`, `Arm A`, and `3x` repeatability) under daily free-tier RPD limits.
