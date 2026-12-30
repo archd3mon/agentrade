@@ -112,3 +112,11 @@
   - Replaced card walls with alternating `#ffffff` / `#f4f4f7` full-width bands (`1040px` 12-col grid, `48/56`–`32/40`–`17/28`–`13` Inter type scale at weights `400`/`600`, thin `#e4e4ea` rules, `#4f5fe0` actions only).
   - Converted Past calls to a desktop ~`56px` keyboard-accessible table and mobile 2-line rows behind a `"Filter"` toggle, removed `Net α` in favor of plain directional verdicts (`Right call` / `Missed` / `Not graded`), and verified `1440px` and `375px` renders across all 5 views + popup modal.
 - Next: Resume remaining `heldout_c_v1` (`45` cells left), `Arm B`, `Arm A`, and `3x` repeatability runs across daily free-tier windows, then re-export `site/data/` and deploy.
+
+## 2026-12-30 (Evening) — Held-Out `Arm C` Resumed (`31/60` Complete)
+- **Resumed `heldout_c_v1` (`--max-cells 16`, `52m15s`, `gemini-3.5-flash-lite`, `POST_CUTOFF`):**
+  - Completed `2026-06-01` (`ITC.NS`..`BAJFINANCE.NS`), all `10` cells of `2026-07-01`, and `2026-08-03 RELIANCE.NS` — advancing Held-Out `Arm C` from `15/60` to **`31/60`** settled cells (`407` cache misses, `12` cache hits).
+  - Interim `31/60` metrics (`heldout_c_v1_C_held_out_r0_summary.json`): ratings `Overweight: 15`, `Hold: 14`, `Underweight: 2` (`turnover: 48.39%`), mean net return `-0.09%`, net alpha vs Nifty `-0.09%` (95% CI `[-1.22%, +2.53%]`), max drawdown `-2.04%`, empirical random null `p = 0.3626`.
+  - Attempted cells `32–33` (`task-1450`), hitting `500 RPD` (`429 RESOURCE_EXHAUSTED`, retry in `20h 03m` = next midnight PST reset) during `2026-08-03 TCS.NS`; partial calls are cached in `data/cache/llm_eval_cache.sqlite`.
+  - Re-exported `site/data/` (`scripts.export_site`): **`141`** published `>=45d` analyses (`withheld_under_45d: 10`), `13/13` eval & site tests passing.
+- Next: After the PST daily reset (`08:00 UTC` / `13:30 IST`), resume the remaining **`29` cells** of `heldout_c_v1` across two daily `500 RPD` windows (`--max-cells 16` + `--max-cells 13`).
