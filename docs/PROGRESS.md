@@ -98,4 +98,7 @@
   - Added transient HTTP disconnect & `503 UNAVAILABLE` retry logic inside `CachedChatModel.invoke` (`b744d49`, `9377a72`).
   - Verified `10/10` SHA-256 commitments (`data/forward_commitments.jsonl`) against private dossiers in `data/forward_private/` (git-ignored).
   - Re-exported `site/data/`: `110` published analyses (`>=45d`), `10` forward commitments withheld (`withheld_under_45d: 10`, `n_forward_released: 0` until >= 45 days elapse).
-- Next: Run multi-day Held-Out multi-agent ablation batches (`heldout_c_v1`, `Arm B`, `Arm A`, and `3x` repeatability) under daily free-tier RPD limits.
+- **Started Held-Out `Arm C` Grid (`heldout_c_v1`, `15/60` completed so far, all `POST_CUTOFF`, `426` LLM calls):**
+  - Completed all `10` stocks on `2026-05-04` plus first `5` stocks (`RELIANCE.NS`..`BHARTIARTL.NS`) on `2026-06-01` before hitting `gemini-3.5-flash-lite`'s `500 RPD` daily free-tier ceiling on `ITC.NS` (`2026-06-01`). Partial `ITC.NS` calls are preserved in `data/cache/llm_eval_cache.sqlite`.
+  - Re-exported `site/data/` (`scripts.export_site`): `125` published `>=45d` analyses (`withheld_under_45d: 10`).
+- Next: Resume `heldout_c_v1 --max-cells 16` after midnight PT quota reset, then run `Arm B`, `Arm A`, and `3x` repeatability.
