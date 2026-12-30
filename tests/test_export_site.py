@@ -65,8 +65,17 @@ def test_export_site_enforces_45_day_lag_and_preserves_losers(tmp_path: Path):
     # Record 2: 44 days old -> MUST be withheld!
     rec_recent = dict(rec_old, ticker="TCS.NS", trade_date=day_44, gross_return=0.09)
 
+    # Record 3: Underweight avoided a rising stock -> gross preserved, net_return is 0.0 cash.
+    rec_uw = dict(
+        rec_old,
+        ticker="HDFCBANK.NS",
+        rating="Underweight",
+        gross_return=0.05,
+        bench_return=0.02,
+    )
+
     (eval_dir / "run1_C_dev_r0.jsonl").write_text(
-        json.dumps(rec_old) + "\n" + json.dumps(rec_recent) + "\n",
+        json.dumps(rec_old) + "\n" + json.dumps(rec_uw) + "\n" + json.dumps(rec_recent) + "\n",
         encoding="utf-8",
     )
     (reports_dir / f"RELIANCE.NS_{day_45}.json").write_text(
@@ -112,18 +121,21 @@ def test_export_site_enforces_45_day_lag_and_preserves_losers(tmp_path: Path):
         private_dir=priv_dir,
         as_of_date=ref_day.isoformat(),
     )
-    assert overview["n_published_analyses"] == 1
+    assert overview["n_published_analyses"] == 2
     assert overview["withheld_under_45d"] == 1
     assert overview["n_forward_commitments"] == 1
     assert overview["n_forward_released"] == 0
 
     analyses = json.loads((site_data / "analyses.json").read_text(encoding="utf-8"))
-    assert len(analyses) == 1
-    assert analyses[0]["ticker"] == "RELIANCE.NS"
-    assert analyses[0]["outcome"]["gross_return"] == pytest.approx(-0.04)  # Loser NOT filtered
-    assert "Entry Price" not in analyses[0]["summary"]["decision"]
-    assert "Stop Loss" not in analyses[0]["summary"]["decision"]
-    assert "rel.xml | Broadcast: 2026-10-30" in analyses[0]["sources"]
+    assert len(analyses) == 2
+    by_ticker = {a["ticker"]: a for a in analyses}
+    assert by_ticker["RELIANCE.NS"]["outcome"]["gross_return"] == pytest.approx(-0.04)  # Loser NOT filtered
+    assert by_ticker["HDFCBANK.NS"]["outcome"]["gross_return"] == pytest.approx(0.05)
+    assert by_ticker["HDFCBANK.NS"]["outcome"]["net_return"] == pytest.approx(0.0)
+    assert by_ticker["HDFCBANK.NS"]["outcome"]["net_alpha_vs_bench"] == pytest.approx(-0.02)
+    assert "Entry Price" not in by_ticker["RELIANCE.NS"]["summary"]["decision"]
+    assert "Stop Loss" not in by_ticker["RELIANCE.NS"]["summary"]["decision"]
+    assert "rel.xml | Broadcast: 2026-10-30" in by_ticker["RELIANCE.NS"]["sources"]
 
 
 def test_static_site_bundle_files_have_research_notice_and_no_secrets():

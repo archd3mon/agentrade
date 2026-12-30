@@ -16,7 +16,7 @@ from tradingagents.agents.tools import get_shareholding_pattern
 from tradingagents.dataflows.router import route_to_vendor
 from tradingagents.dataflows.vendors.yahoo.market import get_closes
 from tradingagents.dataflows.vendors.yahoo.snapshot import build_verified_market_snapshot
-from tradingagents.eval.metrics import CellOutcome, EvalReport, evaluate_cells
+from tradingagents.eval.metrics import CellOutcome, EvalReport, compute_cell_net_return, evaluate_cells
 from tradingagents.india.calendar import is_nse_trading_day
 from tradingagents.india.costs import IndiaDeliveryCostModel
 from tradingagents.india.universe import IndianInstrument, load_universe
@@ -119,6 +119,7 @@ def eval_nifty_buy_and_hold(
             holding_days=o.holding_days,
             exit_date=o.exit_date,
             cutoff_status=cutoff_status,
+            always_invested=True,
         )
         for o in outcomes
     ]
@@ -143,6 +144,7 @@ def eval_stock_buy_and_hold(
             holding_days=o.holding_days,
             exit_date=o.exit_date,
             cutoff_status=cutoff_status,
+            always_invested=True,
         )
         for o in outcomes
     ]
@@ -252,13 +254,13 @@ def eval_random_null(
 
     model = cost_model or IndiaDeliveryCostModel()
     long_set = {"Buy", "Overweight"}
-    # Precompute net alpha per cell under both active-long and passive-hold choices.
+    # Precompute net alpha per cell under active-long vs cash (Hold / Underweight / Sell).
     long_alphas = [
-        model.net_return(o.stock_return, traded=True, apply_stcg=True) - o.bench_return
+        compute_cell_net_return(o.stock_return, "Buy", cost_model=model)[0] - o.bench_return
         for o in outcomes
     ]
-    hold_alphas = [
-        model.net_return(o.stock_return, traded=False, apply_stcg=True) - o.bench_return
+    cash_alphas = [
+        compute_cell_net_return(o.stock_return, "Hold", cost_model=model)[0] - o.bench_return
         for o in outcomes
     ]
 
@@ -269,7 +271,7 @@ def eval_random_null(
         chosen = rng.choices(population, weights=weights, k=n_cells)
         total = 0.0
         for idx, r in enumerate(chosen):
-            total += long_alphas[idx] if r in long_set else hold_alphas[idx]
+            total += long_alphas[idx] if r in long_set else cash_alphas[idx]
         sim_means.append(total / n_cells)
 
     sim_means_sorted = sorted(sim_means)

@@ -71,13 +71,17 @@ def test_evaluate_cells_indian_costs_and_stcg():
     assert report.by_rating["Hold"].hit_rate is None
 
     expected_buy_net = cost.net_return(0.10, traded=True, apply_stcg=True)
-    expected_hold_net = 0.04
-    expected_sell_net = -0.03
+    # Hold / Underweight / Sell map to 0.0 cash (no trade, zero cost, zero STCG).
+    expected_hold_net = 0.0
+    expected_sell_net = 0.0
     expected_ow_net = cost.net_return(-0.05, traded=True, apply_stcg=True)
     assert expected_buy_net < 0.10 * (1 - 0.208)  # Costs + STCG both deducted
     assert expected_ow_net < -0.05  # Costs worsen loss; no STCG refund
     assert report.mean_net_return == pytest.approx(
         (expected_buy_net + expected_hold_net + expected_sell_net + expected_ow_net) / 4
+    )
+    assert report.mean_net_alpha_vs_bench == pytest.approx(
+        ((expected_buy_net - 0.02) + (0.0 - 0.02) + (0.0 - 0.01) + (expected_ow_net - 0.01)) / 4
     )
     assert report.net_alpha_ci95_low is not None
     assert report.net_alpha_ci95_high is not None
@@ -161,12 +165,18 @@ def test_price_baselines_and_random_null(monkeypatch):
     mom_report, details = eval_momentum_rule(outcomes)
     assert len(details) == 2
     assert mom_report.turnover == pytest.approx(0.5)
+    # Hold sits in 0.0 cash; Buy takes long RELIANCE net return.
+    expected_mom_buy = IndiaDeliveryCostModel().net_return(0.06, traded=True, apply_stcg=True)
+    assert mom_report.mean_net_return == pytest.approx((expected_mom_buy + 0.0) / 2)
 
     null1 = eval_random_null(outcomes, n_draws=200, seed=123, observed_net_alpha=0.05)
     null2 = eval_random_null(outcomes, n_draws=200, seed=123, observed_net_alpha=0.05)
     assert null1 == null2
     assert null1["mode"] == "uniform"
     assert 0.0 < null1["p_value"] <= 1.0
+    # 100% weight on Underweight -> always 0.0 cash return -> mean net alpha = mean(0 - bench).
+    uw_null = eval_random_null(outcomes, rating_weights={"Underweight": 1.0}, n_draws=50, seed=9)
+    assert uw_null["mean_net_alpha"] == pytest.approx(-(0.02 + 0.01) / 2)
 
 
 def test_single_prompt_llm_baseline_mocked(monkeypatch):

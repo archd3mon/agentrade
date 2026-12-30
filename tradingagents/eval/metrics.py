@@ -40,10 +40,34 @@ class CellOutcome:
     entry_date: str = ""
     exit_date: str = ""
     cutoff_status: str = "POST_CUTOFF"
+    always_invested: bool = False
 
     @property
     def gross_alpha(self) -> float:
         return self.gross_return - self.bench_return
+
+
+def compute_cell_net_return(
+    gross_return: float,
+    rating: str,
+    *,
+    cost_model: IndiaDeliveryCostModel | None = None,
+    always_invested: bool = False,
+) -> tuple[float, bool]:
+    """Map a cell rating/position to ``(net_return, traded)``.
+
+    Passive buy-and-hold benchmarks set ``always_invested=True`` and stay 100%
+    invested with zero periodic turnover or charges. Active strategy calls enter
+    a long delivery position (paying statutory charges + STCG) only on ``Buy``
+    or ``Overweight``; ``Hold``, ``Underweight``, ``Sell``, and ``REVIEW`` stay
+    in cash (0.0 return, 0 turnover, 0 charges/tax).
+    """
+    if always_invested:
+        return float(gross_return), False
+    if rating in LONG_RATINGS:
+        model = cost_model or IndiaDeliveryCostModel()
+        return model.net_return(float(gross_return), traded=True, apply_stcg=True), True
+    return 0.0, False
 
 
 @dataclass(frozen=True)
@@ -177,9 +201,13 @@ def evaluate_cells(
     grouped_rating: dict[str, list[CellOutcome]] = defaultdict(list)
 
     for c in cells:
-        is_long = c.rating in LONG_RATINGS
-        traded_flags.append(1 if is_long else 0)
-        net_ret = model.net_return(c.gross_return, traded=is_long, apply_stcg=True)
+        net_ret, is_traded = compute_cell_net_return(
+            c.gross_return,
+            c.rating,
+            cost_model=model,
+            always_invested=c.always_invested,
+        )
+        traded_flags.append(1 if is_traded else 0)
         net_alpha_b = net_ret - c.bench_return
         net_alpha_s = net_ret - c.gross_return
         net_returns.append(net_ret)
@@ -239,7 +267,13 @@ def compute_run_variance(runs: list[list[CellOutcome]]) -> dict[str, float]:
     by_cell: dict[tuple[str, str], list[tuple[str, float]]] = defaultdict(list)
     for run in runs:
         for c in run:
-            net_a = cost.net_return(c.gross_return, traded=c.rating in LONG_RATINGS) - c.bench_return
+            net_ret, _ = compute_cell_net_return(
+                c.gross_return,
+                c.rating,
+                cost_model=cost,
+                always_invested=c.always_invested,
+            )
+            net_a = net_ret - c.bench_return
             by_cell[(c.ticker, c.trade_date)].append((c.rating, net_a))
 
     shared = [v for v in by_cell.values() if len(v) == len(runs)]

@@ -102,3 +102,13 @@
   - Completed all `10` stocks on `2026-05-04` plus first `5` stocks (`RELIANCE.NS`..`BHARTIARTL.NS`) on `2026-06-01` before hitting `gemini-3.5-flash-lite`'s `500 RPD` daily free-tier ceiling on `ITC.NS` (`2026-06-01`). Partial `ITC.NS` calls are preserved in `data/cache/llm_eval_cache.sqlite`.
   - Re-exported `site/data/` (`scripts.export_site`): `125` published `>=45d` analyses (`withheld_under_45d: 10`).
 - Next: Resume `heldout_c_v1 --max-cells 16` after midnight PT quota reset, then run `Arm B`, `Arm A`, and `3x` repeatability.
+
+## 2026-12-30 (Afternoon) — Cash/Avoid Scoring Fix & Swiss Editorial UI Redesign
+- **Scoring Fix (`tradingagents/eval/metrics.py`, `baselines.py`, `export_site.py`, `docs/EVAL.md`):**
+  - Separated passive benchmarks (`CellOutcome.always_invested=True` for `Nifty 50 B&H` and `Stock B&H`) from active strategy ratings in `compute_cell_net_return()`, fixing a bug where `Hold`, `Underweight`, `Sell`, and Momentum's `Hold` branch received 100% stock return instead of `0.00%` cash.
+  - Added regression tests in `tests/test_eval_harness.py` and `tests/test_export_site.py` (`13 passed`), re-scored all saved `results/eval/*.json` runs from stored ratings (zero LLM calls), re-exported `site/data/`, and documented before/after numbers in `docs/EVAL.md` §8 and on `#fine-print`.
+  - Verified `BAJFINANCE.NS` `2026-10-01` `0.00%` gross return from real Yahoo closes (`₹970.00` on `2026-10-05` to `₹970.00` on `2026-11-03`).
+- **Static Site Swiss Editorial Redesign (`site/index.html`, `site/styles.css`, `site/app.js`, `site/DESIGN.md`):**
+  - Replaced card walls with alternating `#ffffff` / `#f4f4f7` full-width bands (`1040px` 12-col grid, `48/56`–`32/40`–`17/28`–`13` Inter type scale at weights `400`/`600`, thin `#e4e4ea` rules, `#4f5fe0` actions only).
+  - Converted Past calls to a desktop ~`56px` keyboard-accessible table and mobile 2-line rows behind a `"Filter"` toggle, removed `Net α` in favor of plain directional verdicts (`Right call` / `Missed` / `Not graded`), and verified `1440px` and `375px` renders across all 5 views + popup modal.
+- Next: Resume remaining `heldout_c_v1` (`45` cells left), `Arm B`, `Arm A`, and `3x` repeatability runs across daily free-tier windows, then re-export `site/data/` and deploy.

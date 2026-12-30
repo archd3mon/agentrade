@@ -10,6 +10,7 @@ from typing import Any
 
 from tradingagents.dataflows.date_window import get_current_date
 from tradingagents.eval.forward_log import MIN_PUBLIC_LAG_DAYS, filter_publishable_calls
+from tradingagents.eval.metrics import compute_cell_net_return
 from tradingagents.india.costs import IndiaDeliveryCostModel, round_trip_cost_bps
 from tradingagents.india.universe import load_universe
 
@@ -71,8 +72,12 @@ def _compute_net_outcome(
             "net_return": None,
             "net_alpha_vs_bench": None,
         }
-    traded = rating in {"Buy", "Overweight"}
-    net_ret = cost_model.net_return(float(gross_return), traded=traded, apply_stcg=True)
+    net_ret, _ = compute_cell_net_return(
+        float(gross_return),
+        rating,
+        cost_model=cost_model,
+        always_invested=False,
+    )
     return {
         "gross_return": round(float(gross_return), 6),
         "bench_return": round(float(bench_return), 6),

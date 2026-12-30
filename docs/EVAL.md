@@ -116,3 +116,33 @@ As soon as Phase 3 is stable:
   - Bull + Bear (1 round = 2 calls) + Research Manager (1) + Trader (1) + 3 Risk Debaters (3) + Portfolio Manager (1) + Reflector (1) = 9 calls
   - **Estimated total per cell:** **~15–20 LLM calls** (at ~3k–8k tokens/call ≈ 60k–120k tokens/cell).
 - **Phase 1 Gate:** Measure *exact* call count, input/output tokens, and wall-clock time on **1 `.NS` stock** before launching any multi-cell grid. If free-tier RPD (e.g., OpenRouter 50 RPD, Groq 100 RPD) cannot support 180 runs (3 ablations × 60 cells), either throttle over multi-day cached batches via `--run-id` resume or obtain explicit user approval for a scoped grid / Gemini AI Studio free project quota.
+
+---
+
+## 8. Protocol Amendment (2026-12-30): Cash / Avoid Position Scoring Fix
+
+**Bug discovered on 2026-12-30:** `eval/metrics.py` (`evaluate_cells`, `compute_run_variance`), `eval/baselines.py` (`eval_random_null`), and `eval/export_site.py` (`_compute_net_outcome`) previously passed `traded=(rating in {"Buy", "Overweight"})` into `IndiaDeliveryCostModel.net_return()`. Because `net_return(..., traded=False)` returns `gross_return` unchanged, `Underweight`, `Sell`, `Hold`, and `REVIEW` cells—plus the `Hold` branch of `eval_momentum_rule`—were credited with 100% of the stock's holding-period return instead of `0.0%` cash. Meanwhile, passive `Nifty 50 Buy & Hold` and `Stock Buy & Hold` relied on `rating="Hold"` to remain 100% invested.
+
+**Approved fix (2026-12-30):** Separated passive benchmarks (`CellOutcome.always_invested=True`, `position=1.0`, zero churn/cost/tax) from active strategy calls in `compute_cell_net_return()`:
+
+| Strategy / Rating | Position Weight | Net Return & Cost Rule | Turnover |
+|---|---|---|---|
+| **Nifty 50 / Stock Buy & Hold** (`always_invested=True`) | `1.0` (always invested) | Index / stock gross return; zero periodic churn, charges, or tax | `0` |
+| **`Buy` / `Overweight`** | `1.0` (long) | Stock return net of statutory delivery charges (~23.9 bps) + 20.8% STCG on gain | `1` |
+| **`Hold` / `Underweight` / `Sell` / `REVIEW`** | `0.0` (cash / avoid) | `0.0%` return; zero delivery charges, zero STCG tax | `0` |
+
+Directional hit rates (`gross_alpha > 0` for `Buy`/`Overweight`; `gross_alpha < 0` for `Underweight`/`Sell`; `None` for `Hold`/`REVIEW`) and `Random Null` draws follow the same cash mapping for non-long ratings.
+
+**Before vs. After Re-Score (Computed 2026-12-30 From Saved Ratings, Zero LLM Calls):**
+
+| Run / Baseline | Split (`n`) | Old Mean Net Ret | New Mean Net Ret | Old Net α vs Nifty | New Net α vs Nifty | Old Max DD | New Max DD |
+|---|---|---|---|---|---|---|---|
+| **Nifty 50 B&H** | Held-Out (`60`) | `-0.46%` | `-0.46%` | `0.00%` | `0.00%` | `-8.37%` | `-8.37%` |
+| **Stock B&H** | Held-Out (`60`) | `-0.72%` | `-0.72%` | `-0.27%` | `-0.27%` | `-10.38%` | `-10.38%` |
+| **Momentum Rule** | Held-Out (`60`) | `-0.80%` | **`-0.75%`** | `-0.34%` | **`-0.29%`** | `-10.51%` | **`-4.46%`** |
+| **Single-prompt AI** | Held-Out (`60`) | `-0.95%` | **`-0.96%`** | `-0.49%` | **`-0.50%`** | `-11.24%` | **`-5.81%`** |
+| **Nifty 50 B&H** | Dev (`40`) | `-2.48%` | `-2.48%` | `0.00%` | `0.00%` | `-14.93%` | `-14.93%` |
+| **Stock B&H** | Dev (`40`) | `-2.62%` | `-2.62%` | `-0.14%` | `-0.14%` | `-15.96%` | `-15.96%` |
+| **Momentum Rule** | Dev (`40`) | `-2.64%` | **`-0.45%`** | `-0.15%` | **`+2.03%`** | `-16.02%` | **`-1.79%`** |
+| **Single-prompt AI** | Dev (`40`) | `-2.74%` | **`-1.05%`** | `-0.26%` | **`+1.43%`** | `-16.26%` | **`-4.53%`** |
+| **Arm C (Agent Team)** | Dev (`10`) | `+5.66%` | **`+2.11%`** | `-0.15%` | **`-3.70%`** | `0.00%` | `0.00%` |
