@@ -120,3 +120,10 @@
   - Attempted cells `32–33` (`task-1450`), hitting `500 RPD` (`429 RESOURCE_EXHAUSTED`, retry in `20h 03m` = next midnight PST reset) during `2026-08-03 TCS.NS`; partial calls are cached in `data/cache/llm_eval_cache.sqlite`.
   - Re-exported `site/data/` (`scripts.export_site`): **`141`** published `>=45d` analyses (`withheld_under_45d: 10`), `13/13` eval & site tests passing.
 - Next: After the PST daily reset (`08:00 UTC` / `13:30 IST`), resume the remaining **`29` cells** of `heldout_c_v1` across two daily `500 RPD` windows (`--max-cells 16` + `--max-cells 13`).
+
+## 2026-12-31 — Held-Out `Arm C` Reaches `50/60` (May–Sep 2026 Complete)
+- **Completed Cells `32–50` of `heldout_c_v1` (`POST_CUTOFF`, `gemini-3.5-flash-lite`):**
+  - Finished all `10` cells of `2026-08-03` and all `10` cells of `2026-09-01` across today's free-tier quota window (`task-1499` hit a brief DNS `ConnectError` after cell `40`, then `task-1538` and `task-1543` cleanly finished cells `41–50`).
+  - Interim `50/60` metrics (`heldout_c_v1_C_held_out_r0_summary.json`): ratings `Overweight: 27` (hit rate `44.44%`), `Hold: 20`, `Underweight: 3` (hit rate `0.0%`), `turnover: 54.0%`, mean net return `-1.47%` (`-0.014734`), net alpha vs Nifty `+0.19%` (`+0.001892`, 95% CI `[-0.89%, +0.99%]`), max drawdown `-7.27%`, empirical random null `p = 0.5465`.
+  - Re-exported `site/data/` (`scripts.export_site`): **`160`** published `>=45d` analyses (`withheld_under_45d: 10`), immediately live on `http://localhost:8081/`.
+- Next: Run the final **`10` cells** (`2026-10-01`) after tomorrow's `13:30 IST` PST quota reset (`--max-cells 10`) to complete `heldout_c_v1` (`60/60`), then re-export `site/data/`.
