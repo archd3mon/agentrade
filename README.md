@@ -58,19 +58,30 @@ Manual NSE/BSE CSV & XBRL Inbox (data/inbox/)      Public Feeds (Local Only)
 
 > *"Good calls" is a hypothesis to test, never a claim to assume.*
 
-All runs below use `gemini-3.5-flash-lite` (verified cutoff `2026-03-31`), `20`-trading-day holding windows, Indian delivery costs (`~23.8 bps`), and `20.8%` STCG tax on positive net gains:
+All runs below use `gemini-3.5-flash-lite` (verified cutoff `2026-03-31`), `20`-trading-day holding windows, Indian delivery costs (`~23.88 bps` on active `Buy`/`Overweight` trades), `20.8%` STCG tax on positive net gains, and `0.00%` cash return on `Hold`/`Underweight`/`Sell` (per the `2026-12-30` [scoring fix](docs/EVAL.md)):
 
 | Benchmark / Run | Split | Settled | Net Return | Net Alpha vs Nifty | Notes |
 |---|---|---:|---:|---:|---|
-| Nifty 50 Buy & Hold (`^NSEI`) | Dev (`Jan–Apr 2026`) | `40/40` | `-2.48%` | `0.00%` | Max DD `-14.93%` |
-| Equal-Weight Stock B&H | Dev (`Jan–Apr 2026`) | `40/40` | `-2.62%` | `-0.14%` | 95% CI `[-1.11%, +0.81%]` |
-| Momentum (`20d>60d & Close>50SMA`) | Dev (`Jan–Apr 2026`) | `40/40` | `-2.64%` | `-0.15%` | `Buy` hit rate `66.67%` (`n=3`) |
-| Single-Prompt LLM Baseline | Dev (`Jan–Apr 2026`) | `40/40` | `-2.74%` | `-0.26%` | `10 POST_CUTOFF`; null `p=0.244` |
-| **Multi-Agent `Arm C` Smoke** | Dev (`2026-04-01`) | `10/10` | `+5.66%` | `-0.15%` | All `POST_CUTOFF`; `238` calls; null `p=0.258` |
-| Nifty 50 Buy & Hold (`^NSEI`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.46%` | `0.00%` | Max DD `-8.37%` |
-| Equal-Weight Stock B&H | Held-Out (`May–Oct 2026`) | `60/60` | `-0.72%` | `-0.27%` | 95% CI `[-1.41%, +0.91%]` |
-| Momentum (`20d>60d & Close>50SMA`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.80%` | `-0.34%` | `Buy` hit rate `41.67%` (`n=12`) |
-| Single-Prompt LLM Baseline | Held-Out (`May–Oct 2026`) | `60/60` | `-0.95%` | `-0.49%` | All `POST_CUTOFF`; 95% CI `[-1.57%, +0.54%]`; null `p=0.138` |
+| Nifty 50 Buy & Hold (`^NSEI`) | Dev (`Jan–Apr 2026`) | `40/40` | `-2.48%` | `0.00%` | Always invested; Max DD `-14.93%` |
+| Equal-Weight Stock B&H | Dev (`Jan–Apr 2026`) | `40/40` | `-2.62%` | `-0.14%` | Always invested; 95% CI `[-1.11%, +0.81%]` |
+| Momentum (`20d>60d & Close>50SMA`) | Dev (`Jan–Apr 2026`) | `40/40` | `-0.45%` | `+2.03%` | `3 Buy`, `37 Hold` (cash); null `p=0.063` |
+| Single-Prompt LLM Baseline | Dev (`Jan–Apr 2026`) | `40/40` | `-1.05%` | `+1.43%` | `10 POST_CUTOFF`; null `p=0.649` |
+| **Multi-Agent `Arm C` Smoke** | Dev (`2026-04-01`) | `10/10` | `+2.11%` | `-3.70%` | All `POST_CUTOFF`; `238` calls; null `p=0.772` |
+| Nifty 50 Buy & Hold (`^NSEI`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.46%` | `0.00%` | Always invested; Max DD `-8.37%` |
+| Equal-Weight Stock B&H | Held-Out (`May–Oct 2026`) | `60/60` | `-0.72%` | `-0.27%` | Always invested; 95% CI `[-1.41%, +0.91%]` |
+| Momentum (`20d>60d & Close>50SMA`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.75%` | `-0.29%` | `12 Buy`, `48 Hold` (cash); null `p=0.635` |
+| Single-Prompt LLM Baseline | Held-Out (`May–Oct 2026`) | `60/60` | `-0.96%` | `-0.50%` | All `POST_CUTOFF`; 95% CI `[-2.94%, +1.88%]`; null `p=0.775` |
+| Multi-Agent `Arm C` *(in progress)* | Held-Out (`May–Oct 2026`) | `31/60` | `-0.09%` | `-0.09%` | All `POST_CUTOFF`; 95% CI `[-1.22%, +2.53%]`; batch continuing |
+| Live Forward Paper Log (`fwd_20261228`) | Forward (`2026-12-28`) | `0/10` | — | — | `10` SHA-256 commitments logged; embargoed `<45d` |
+
+---
+
+## Case Study & Engineering Trade-Offs
+
+1. **Point-in-time data beat prompt complexity:** Upstream withheld Yahoo fundamentals on past non-US dates because exchange release timestamps were unknown. Parsing official XBRL quarters and Reg. 31 shareholding files keyed to exact `Exchange Dissemination Time` closed the data gap with `100%` leakage test coverage (`50/50` quarters + `10` FY26 annuals).
+2. **Evidence-gated ablation:** Measuring StockTwits and Reddit coverage across all `10` NSE large caps yielded `0/10` valid signal, so social sentiment was turned off rather than letting agents hallucinate retail mood.
+3. **Catching evaluation bugs before making claims:** An audit on `2026-12-30` caught that `Hold`, `Underweight`, `Sell`, and Momentum's `Hold` branch were previously receiving `100%` stock return when `traded=False`. Separating passive buy-and-hold (`always_invested=True`) and scoring inactive/avoid calls at `0.00%` cash without re-running LLMs moved Held-Out single-prompt AI from `-0.49%` (`p=0.138`) to `-0.50%` vs Nifty (`p=0.775`, indistinguishable from random ratings).
+4. **Honest static publication boundary:** [export_site.py](tradingagents/eval/export_site.py) enforces a `45`-day embargo (`>=15`-day buffer over SEBI's `30`-day education threshold), strips entry/target prices, and publishes winners and losers equally to a build-free Swiss editorial static UI ([site/](site/)).
 
 Full per-phase logs, token budgets, and limitations are documented in [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/RISKS.md`](docs/RISKS.md).
 

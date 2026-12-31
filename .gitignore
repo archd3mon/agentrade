@@ -233,3 +233,6 @@ results/
 .env.*
 !.env.example
 !.env.enterprise.example
+.agent/
+.agents/
+.impeccable/
