@@ -126,4 +126,16 @@
   - Finished all `10` cells of `2026-08-03` and all `10` cells of `2026-09-01` across today's free-tier quota window (`task-1499` hit a brief DNS `ConnectError` after cell `40`, then `task-1538` and `task-1543` cleanly finished cells `41–50`).
   - Interim `50/60` metrics (`heldout_c_v1_C_held_out_r0_summary.json`): ratings `Overweight: 27` (hit rate `44.44%`), `Hold: 20`, `Underweight: 3` (hit rate `0.0%`), `turnover: 54.0%`, mean net return `-1.47%` (`-0.014734`), net alpha vs Nifty `+0.19%` (`+0.001892`, 95% CI `[-0.89%, +0.99%]`), max drawdown `-7.27%`, empirical random null `p = 0.5465`.
   - Re-exported `site/data/` (`scripts.export_site`): **`160`** published `>=45d` analyses (`withheld_under_45d: 10`), immediately live on `http://localhost:8081/`.
-- Next: Run the final **`10` cells** (`2026-10-01`) after tomorrow's `13:30 IST` PST quota reset (`--max-cells 10`) to complete `heldout_c_v1` (`60/60`), then re-export `site/data/`.
+- Next: Run the final **`10` cells** (`2026-10-01`) after tomorrow's `13:30 IST` PST quota reset to hit **`60/60`** Held-Out `Arm C`, then re-export `site/data/`.
+
+## 2027-01-01 — Held-Out `Arm C` Complete (`60/60` Settled, All `POST_CUTOFF`)
+- **Completed Final `10` Cells (`2026-10-01`, `task-1562`, `29m20s`, `248` cache misses):**
+  - Finished all **`60/60`** cells of `heldout_c_v1` (`May–Oct 2026`, `gemini-3.5-flash-lite`, `100% POST_CUTOFF`).
+  - Final `60/60` metrics (`heldout_c_v1_C_held_out_r0_summary.json`):
+    - Ratings: `Overweight: 31` (`41.94%` hit rate), `Hold: 25` (cash, ungraded), `Underweight: 4` (`25.0%` hit rate), `turnover: 51.67%`.
+    - Mean net return: **`-0.97%`** (`-0.009704`) | Net α vs Nifty 50: **`-0.51%`** (`-0.005123`, `95% CI: [-2.13%, +0.79%]`) | Net α vs Stock B&H: `-0.25%` (`-0.002469`) | Max drawdown: `-7.27%`.
+    - Empirical random null (`1,000` draws): mean net α `-0.32%`, **`p = 0.6603`** — multi-agent debate showed no statistically reliable edge over either single-prompt (`-0.50%`, `p = 0.7752`) or Nifty 50 B&H (`-0.46%`).
+- **Site Re-Export & UI Update:**
+  - Re-exported `site/data/` (`scripts.export_site --as-of-date 2027-01-01`): **`170`** published `>=45d` analyses (`withheld_under_45d: 10`).
+  - Updated `site/app.js` Home (`01`/`02`/`03`) and Scorecard to include completed `60/60` `Arm C` alongside `Single-prompt AI` (`60/60`) and the 3 baselines.
+- Next: Optional remaining Phase 4 grid items (`Arm B`, `Arm A`, `3x` repeatability) OR Phase 6 public static deployment (Cloudflare Pages / GitHub Pages, awaiting user approval).

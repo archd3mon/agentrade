@@ -218,33 +218,53 @@ function verdictInline(grade) {
   return `<span class="verdict-inline verdict-${grade.key}">${grade.icon}<span>${esc(grade.verdict)}</span></span>`;
 }
 
-function buildComparisonSummary(sortedBars, ciLo, ciHi) {
+function buildComparisonSummary(sortedBars, ciPairs) {
   const vals = sortedBars.map((b) => Number(b.val ?? 0));
-  const aiIdx = sortedBars.findIndex((b) => b.isAi);
+  const aiIndices = sortedBars.map((b, i) => (b.isAi ? i : -1)).filter((i) => i >= 0);
   const allNegative = vals.every((v) => v < 0);
   const allPositive = vals.every((v) => v > 0);
+  const countWord = sortedBars.length === 5 ? "five" : sortedBars.length === 4 ? "four" : String(sortedBars.length);
 
-  let levelClause = "Results varied across the four methods.";
+  let levelClause = `Results varied across the ${countWord} methods.`;
   if (allNegative) {
-    levelClause = "All four finished negative on average.";
+    levelClause = `All ${countWord} finished negative on average.`;
   } else if (allPositive) {
-    levelClause = "All four finished positive on average.";
+    levelClause = `All ${countWord} finished positive on average.`;
   }
 
   let rankClause = "";
-  if (aiIdx === 0) {
-    rankClause = " The AI finished on top.";
-  } else if (aiIdx === sortedBars.length - 1) {
-    rankClause = " The AI finished at the bottom.";
-  } else if (aiIdx > 0) {
-    rankClause = ` The AI placed ${aiIdx + 1} of ${sortedBars.length}.`;
+  if (aiIndices.length === 1) {
+    const aiIdx = aiIndices[0];
+    if (aiIdx === 0) rankClause = " The AI finished on top.";
+    else if (aiIdx === sortedBars.length - 1) rankClause = " The AI finished at the bottom.";
+    else rankClause = ` The AI placed ${aiIdx + 1} of ${sortedBars.length}.`;
+  } else if (aiIndices.length > 1) {
+    const lastIdx = sortedBars.length - 1;
+    const allAiTrailing = aiIndices.every((idx) => idx >= sortedBars.length - aiIndices.length);
+    const anyAiFirst = aiIndices.includes(0);
+    if (allAiTrailing) {
+      rankClause = ` Both AI methods trailed the baselines.`;
+    } else if (anyAiFirst) {
+      rankClause = ` An AI method finished on top.`;
+    } else if (aiIndices.includes(lastIdx)) {
+      rankClause = ` One AI method finished at the bottom.`;
+    }
   }
 
-  const ciIncludesZero =
-    ciLo !== null && ciLo !== undefined && ciHi !== null && ciHi !== undefined && ciLo <= 0 && ciHi >= 0;
-  const chanceNote = ciIncludesZero
-    ? "The gap from the Nifty 50 is too small to rule out chance (95% confidence interval crosses zero)."
-    : "The gap from the Nifty 50 sits outside the 95% confidence band around zero.";
+  const validPairs = (ciPairs || []).filter(
+    ([lo, hi]) => lo !== null && lo !== undefined && hi !== null && hi !== undefined
+  );
+  const anyCrossesZero =
+    validPairs.length > 0 && validPairs.some(([lo, hi]) => lo <= 0 && hi >= 0);
+  const allAboveZero =
+    validPairs.length > 0 && validPairs.every(([lo, hi]) => lo > 0 && hi > 0);
+  const allBelowZero =
+    validPairs.length > 0 && validPairs.every(([lo, hi]) => lo < 0 && hi < 0);
+
+  let chanceNote = "The gap from the Nifty 50 is too small to rule out chance (95% confidence interval crosses zero).";
+  if (!anyCrossesZero && (allAboveZero || allBelowZero)) {
+    chanceNote = "The gap from the Nifty 50 sits outside the 95% confidence band around zero.";
+  }
 
   return {
     heading: `${levelClause}${rankClause}`,
@@ -258,18 +278,27 @@ function renderHome() {
   const ev = state.evaluation;
   const heldBase = ev.baselines?.held_out?.reports || {};
   const heldSP = (ev.llm_runs || []).find((r) => r.arm === "single_prompt" && r.split === "held_out");
+  const heldC = (ev.llm_runs || []).find((r) => r.arm === "C" && r.split === "held_out");
   const multiHeldDone = state.analyses.filter(
     (a) => a.arm === "C" && a.split === "held_out" && a.outcome?.gross_return !== null
   ).length;
+  const cFinished = Boolean(heldC && (heldC.n_settled ?? 0) >= 60);
 
   const ciLo = heldSP?.report?.net_alpha_ci95_low;
   const ciHi = heldSP?.report?.net_alpha_ci95_high;
+  const cCiLo = heldC?.report?.net_alpha_ci95_low;
+  const cCiHi = heldC?.report?.net_alpha_ci95_high;
+
   let soFarTitle = "No clear edge yet";
-  if (ciLo !== null && ciHi !== null && ciLo !== undefined && ciHi !== undefined) {
-    if (ciLo > 0 && ciHi > 0) soFarTitle = "Ahead of the Nifty 50";
-    else if (ciLo < 0 && ciHi < 0) soFarTitle = "Behind the Nifty 50";
-  }
+  const cAhead = cFinished && cCiLo > 0 && cCiHi > 0;
+  const cBehind = cFinished && cCiLo < 0 && cCiHi < 0;
+  const spAhead = ciLo > 0 && ciHi > 0;
+  const spBehind = ciLo < 0 && ciHi < 0;
+  if (spAhead && (!cFinished || cAhead)) soFarTitle = "Ahead of the Nifty 50";
+  else if (spBehind && (!cFinished || cBehind)) soFarTitle = "Behind the Nifty 50";
+
   const spDone = heldSP?.n_settled ?? 0;
+  const cDone = heldC?.n_settled ?? multiHeldDone;
 
   // Band 2: sort comparison rows by the new numbers descending
   const rawBars = [
@@ -279,6 +308,16 @@ function renderHome() {
       val: heldSP?.report?.mean_net_return,
       isAi: true,
     },
+    ...(cFinished
+      ? [
+          {
+            name: "Team of AI agents",
+            sub: `Finished (${cDone}/60 calls)`,
+            val: heldC?.report?.mean_net_return,
+            isAi: true,
+          },
+        ]
+      : []),
     {
       name: "Nifty 50 buy & hold",
       sub: "50 largest Indian companies",
@@ -308,7 +347,10 @@ function renderHome() {
   const zeroRaw = ((0 - domainMin) / span) * 100;
   const zeroAt = maxVal === 0 ? 98.5 : minVal === 0 ? 1.5 : zeroRaw;
 
-  const { heading: band2Heading, chanceNote } = buildComparisonSummary(rawBars, ciLo, ciHi);
+  const { heading: band2Heading, chanceNote } = buildComparisonSummary(
+    rawBars,
+    cFinished ? [[ciLo, ciHi], [cCiLo, cCiHi]] : [[ciLo, ciHi]]
+  );
 
   const chartHtml = rawBars
     .map((b) => {
@@ -334,9 +376,16 @@ function renderHome() {
     })
     .join("");
 
-  // Band 3: Worked example by fixed rule (latest graded multi-agent call, alphabetically first)
+  // Band 3: Worked example by fixed rule (latest graded directional multi-agent call, alphabetically first)
   const gradedMulti = state.analyses
-    .filter((a) => a.arm === "C" && a.outcome?.gross_return !== null && a.outcome?.bench_return !== null)
+    .filter(
+      (a) =>
+        a.arm === "C" &&
+        a.rating !== "Hold" &&
+        a.rating !== "REVIEW" &&
+        a.outcome?.gross_return !== null &&
+        a.outcome?.bench_return !== null
+    )
     .sort((a, b) => (b.trade_date !== a.trade_date ? b.trade_date.localeCompare(a.trade_date) : a.ticker.localeCompare(b.ticker)));
   const ex = gradedMulti[0];
 
@@ -395,7 +444,11 @@ function renderHome() {
           <p class="band-label">01 &middot; The answer so far</p>
           <div class="answer-verdict">${esc(soFarTitle)}</div>
           <p class="band-copy">
-            The finished single-prompt test (${spDone} of 60 calls) shows no clear edge over the Nifty 50. The team of AI agents has finished ${multiHeldDone} of 60 calls, so it is too early to judge it.
+            ${
+              cFinished
+                ? `Both finished held-out tests (${spDone} of 60 single-prompt calls and ${cDone} of 60 multi-agent calls) show no clear edge over the Nifty 50.`
+                : `The finished single-prompt test (${spDone} of 60 calls) shows no clear edge over the Nifty 50. The team of AI agents has finished ${cDone} of 60 calls, so it is too early to judge it.`
+            }
           </p>
 
           <div class="progress-list">
@@ -409,9 +462,9 @@ function renderHome() {
             <div>
               <div class="progress-row-head">
                 <span class="progress-name">Team of AI agents (held-out)</span>
-                <span class="progress-count num">${multiHeldDone} of 60 tests</span>
+                <span class="progress-count num">${cDone} of 60 tests</span>
               </div>
-              <div class="progress-track"><div class="progress-fill" style="width:${Math.round((multiHeldDone / 60) * 100)}%"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${Math.round((cDone / 60) * 100)}%"></div></div>
             </div>
           </div>
         </div>
@@ -991,6 +1044,7 @@ function renderScorecard() {
   const runs = ev.llm_runs || [];
 
   const heldSP = runs.find((r) => r.arm === "single_prompt" && r.split === "held_out");
+  const heldC = runs.find((r) => r.arm === "C" && r.split === "held_out");
   const devSP = runs.find((r) => r.arm === "single_prompt" && r.split === "dev");
   const devC = runs.find((r) => r.arm === "C" && r.split === "dev");
   const fwdRun = runs.find((r) => String(r.run_id || "").startsWith("fwd_"));
@@ -998,6 +1052,7 @@ function renderScorecard() {
   const multiHeldSettled = state.analyses.filter(
     (a) => a.arm === "C" && a.split === "held_out" && a.outcome?.gross_return !== null
   ).length;
+  const cHeldDone = Boolean(heldC && (heldC.n_settled ?? 0) >= 60);
 
   const heldRows = [
     {
@@ -1009,6 +1064,19 @@ function renderScorecard() {
       ciHi: heldSP?.report?.net_alpha_ci95_high,
       isZero: (heldSP?.n_settled ?? 0) === 0,
     },
+    ...(cHeldDone
+      ? [
+          {
+            name: "Team of AI agents (Arm C)",
+            n: heldC?.n_settled ?? 0,
+            netRet: heldC?.report?.mean_net_return,
+            netAlpha: heldC?.report?.mean_net_alpha_vs_bench,
+            ciLo: heldC?.report?.net_alpha_ci95_low,
+            ciHi: heldC?.report?.net_alpha_ci95_high,
+            isZero: false,
+          },
+        ]
+      : []),
     {
       name: "Nifty 50 buy & hold",
       n: heldBase.nifty_buy_and_hold?.n_cells ?? 0,
@@ -1060,7 +1128,9 @@ function renderScorecard() {
     )
     .join("");
 
-  const teamRowHtml = `
+  const teamRowHtml = cHeldDone
+    ? ""
+    : `
     <tr class="is-sub">
       <td>Team of AI agents (held-out) <span class="small muted num">(${multiHeldSettled}/60)</span></td>
       <td class="num">Unfinished</td>
@@ -1106,6 +1176,9 @@ function renderScorecard() {
   };
 
   pushTechReport("Single-prompt AI", "Held-out (POST_CUTOFF)", heldSP?.report, heldSP?.empirical_random_null);
+  if (heldC) {
+    pushTechReport("Team of AI agents (Arm C)", "Held-out (POST_CUTOFF)", heldC?.report, heldC?.empirical_random_null);
+  }
   pushTechReport("Nifty 50 Buy & Hold", "Held-out", heldBase.nifty_buy_and_hold, null);
   pushTechReport("Stock Buy & Hold", "Held-out", heldBase.stock_buy_and_hold, null);
   pushTechReport("Momentum Rule", "Held-out", heldBase.momentum_rule, heldBase.random_uniform_null);
@@ -1120,6 +1193,8 @@ function renderScorecard() {
 
   const spEmpiricalP = heldSP?.empirical_random_null?.p_value;
   const spCiStr = fmtCi(heldSP?.report?.net_alpha_ci95_low, heldSP?.report?.net_alpha_ci95_high);
+  const cEmpiricalP = heldC?.empirical_random_null?.p_value;
+  const cCiStr = fmtCi(heldC?.report?.net_alpha_ci95_low, heldC?.report?.net_alpha_ci95_high);
   const devCAlpha = devC?.report?.mean_net_alpha_vs_bench;
 
   el.innerHTML = `
@@ -1193,8 +1268,16 @@ function renderScorecard() {
               <p class="failure-desc">Over ${heldSP?.n_settled ?? 60} held-out calls, net difference vs the Nifty 50 was ${fmtPct(heldSP?.report?.mean_net_alpha_vs_bench)} (95% CI: ${esc(spCiStr)}; empirical random-rating p = ${spEmpiricalP !== undefined && spEmpiricalP !== null ? Number(spEmpiricalP).toFixed(2) : "—"}). Results are indistinguishable from random selection.</p>
             </div>
             <div class="failure-row">
-              <h3 class="failure-title">Multi-agent held-out test is still unfinished (${multiHeldSettled} of 60)</h3>
-              <p class="failure-desc">Free-tier request limits slow full multi-agent debates (~15–20 LLM calls per cell). In the finished 10-cell April development smoke, Arm C returned ${fmtPct(devC?.report?.mean_net_return)} vs Nifty's strong April rally (${fmtPct(devCAlpha)} vs Nifty 50).</p>
+              <h3 class="failure-title">${
+                cHeldDone
+                  ? `Team of AI agents also showed no edge over the Nifty 50 (${heldC.n_settled} of 60)`
+                  : `Multi-agent held-out test is still unfinished (${multiHeldSettled} of 60)`
+              }</h3>
+              <p class="failure-desc">${
+                cHeldDone
+                  ? `Over ${heldC.n_settled} held-out calls, the multi-agent debate returned ${fmtPct(heldC.report?.mean_net_return)} (${fmtPct(heldC.report?.mean_net_alpha_vs_bench)} vs Nifty 50; 95% CI: ${esc(cCiStr)}; empirical random-rating p = ${cEmpiricalP !== undefined && cEmpiricalP !== null ? Number(cEmpiricalP).toFixed(2) : "—"}). Adding multi-agent debate did not beat either the single-prompt baseline or the index.`
+                  : `Free-tier request limits slow full multi-agent debates (~15–20 LLM calls per cell). In the finished 10-cell April development smoke, Arm C returned ${fmtPct(devC?.report?.mean_net_return)} vs Nifty's strong April rally (${fmtPct(devCAlpha)} vs Nifty 50).`
+              }</p>
             </div>
             <div class="failure-row">
               <h3 class="failure-title">Social sentiment channel was disabled</h3>

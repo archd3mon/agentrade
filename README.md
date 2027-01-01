@@ -71,7 +71,7 @@ All runs below use `gemini-3.5-flash-lite` (verified cutoff `2026-03-31`), `20`-
 | Equal-Weight Stock B&H | Held-Out (`May–Oct 2026`) | `60/60` | `-0.72%` | `-0.27%` | Always invested; 95% CI `[-1.41%, +0.91%]` |
 | Momentum (`20d>60d & Close>50SMA`) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.75%` | `-0.29%` | `12 Buy`, `48 Hold` (cash); null `p=0.635` |
 | Single-Prompt LLM Baseline | Held-Out (`May–Oct 2026`) | `60/60` | `-0.96%` | `-0.50%` | All `POST_CUTOFF`; 95% CI `[-2.94%, +1.88%]`; null `p=0.775` |
-| Multi-Agent `Arm C` *(in progress)* | Held-Out (`May–Oct 2026`) | `50/60` | `-1.47%` | `+0.19%` | All `POST_CUTOFF`; 95% CI `[-0.89%, +0.99%]`; null `p=0.547` |
+| Multi-Agent `Arm C` (Debate + India PIT) | Held-Out (`May–Oct 2026`) | `60/60` | `-0.97%` | `-0.51%` | All `POST_CUTOFF`; 95% CI `[-2.13%, +0.79%]`; null `p=0.660` |
 | Live Forward Paper Log (`fwd_20261228`) | Forward (`2026-12-28`) | `0/10` | — | — | `10` SHA-256 commitments logged; embargoed `<45d` |
 
 ---
