@@ -24,6 +24,6 @@ License: Apache-2.0 (original `LICENSE` preserved; original authors credited; no
 - Reference data: `data/reference/universe.json`, `data/reference/nse_holidays.csv`
 - India data layer: `tradingagents/india/{__init__.py,universe.py,calendar.py,costs.py,xbrl_parser.py,store.py,fundamentals.py,macro.py,news_gdelt.py}`
 - Evaluation & Exporter: `tradingagents/eval/{__init__.py,metrics.py,baselines.py,cache.py,forward_log.py,export_site.py}`
-- Static Website: `site/{index.html,styles.css,app.js}` + generated `site/data/*.json` (>=45d lag verified)
+- Static Website: `site/{index.html,styles.css,app.js,DESIGN.md}` + generated `site/data/*.json` (>=45d lag verified)
 - Scripts: `scripts/measure_baseline_run.py`, `scripts/ingest_india_inbox.py`, `scripts/audit_social_coverage.py`, `scripts/inbox_status.py`, `scripts/run_eval_grid.py`, `scripts/export_site.py`
 - Tests: `tests/test_measure_baseline.py`, `tests/test_india_universe_calendar_costs.py`, `tests/test_india_xbrl_and_store.py`, `tests/test_india_pit_leakage.py`, `tests/test_india_prompts.py`, `tests/test_inbox_status.py`, `tests/test_eval_harness.py`, `tests/test_export_site.py`

@@ -31,25 +31,15 @@ In upstream `TradingAgents v0.7.1`, historical runs for non-US stocks withhold c
 
 ## Architecture Overview
 
-```
-Manual NSE/BSE CSV & XBRL Inbox (data/inbox/)      Public Feeds (Local Only)
-  └─ CF-Integrated-Filing / CF-SHP CSVs + .xml       ├─ Yahoo Finance OHLCV (auto_adjust)
-                       │                             ├─ RBI MPC & CPI Release Timeline
-                       ▼                             └─ GDELT DOC 2.0 News (cached)
-             [scripts/ingest_india_inbox.py]
-                       │
-                       ▼
-           [SQLite PIT Store: data/cache/india_pit.sqlite]
-             Filter: broadcast_ts <= (trade_date, 15:30 IST)
-                       │
-                       ▼
-        [LangGraph Agents (TradingAgents v0.7.1 + India Prompts)]
-          Analysts (Market, News, XBRL) -> Bull/Bear -> Trader -> Risk -> PM
-                       │
-                       ▼
-           [tradingagents/eval/ + export_site.py]
-             ├─ baselines, ablations, Indian STT/STCG costs, bootstrap CIs
-             └─ Export to site/data/ ONLY when age >= 45 days & no targets
+```mermaid
+flowchart LR
+  Inbox["Manual NSE/BSE Filings\n(CF CSVs + XBRL .xml)"] --> Ingest["ingest_india_inbox.py"]
+  Feeds["Public Feeds\n(Yahoo OHLCV, RBI MPC/CPI, GDELT)"] --> PIT
+  Ingest --> PIT["SQLite PIT Store\nbroadcast <= trade_date 15:30 IST"]
+  PIT --> Agents["TradingAgents v0.7.1 + India Prompts\nAnalysts -> Bull/Bear -> Trader -> Risk -> PM"]
+  Agents --> Eval["Evaluation Harness\nBaselines, STT/STCG Costs, Bootstrap CIs"]
+  Eval --> Export["export_site.py\n>=45-day embargo & no price targets"]
+  Export --> Site["Static Site (site/)\nZero API keys or live tips"]
 ```
 
 ---

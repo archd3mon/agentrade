@@ -1044,7 +1044,9 @@ function renderScorecard() {
   const runs = ev.llm_runs || [];
 
   const heldSP = runs.find((r) => r.arm === "single_prompt" && r.split === "held_out");
-  const heldC = runs.find((r) => r.arm === "C" && r.split === "held_out");
+  const heldC = runs.find((r) => r.arm === "C" && r.split === "held_out" && (r.repeat_index ?? 0) === 0);
+  const heldB = runs.find((r) => r.arm === "B" && r.split === "held_out" && (r.repeat_index ?? 0) === 0);
+  const heldA = runs.find((r) => r.arm === "A" && r.split === "held_out" && (r.repeat_index ?? 0) === 0);
   const devSP = runs.find((r) => r.arm === "single_prompt" && r.split === "dev");
   const devC = runs.find((r) => r.arm === "C" && r.split === "dev");
   const fwdRun = runs.find((r) => String(r.run_id || "").startsWith("fwd_"));
@@ -1053,6 +1055,8 @@ function renderScorecard() {
     (a) => a.arm === "C" && a.split === "held_out" && a.outcome?.gross_return !== null
   ).length;
   const cHeldDone = Boolean(heldC && (heldC.n_settled ?? 0) >= 60);
+  const bHeldDone = Boolean(heldB && (heldB.n_settled ?? 0) >= 60);
+  const aHeldDone = Boolean(heldA && (heldA.n_settled ?? 0) >= 60);
 
   const heldRows = [
     {
@@ -1067,12 +1071,38 @@ function renderScorecard() {
     ...(cHeldDone
       ? [
           {
-            name: "Team of AI agents (Arm C)",
+            name: "Team of AI agents (Arm C: +India data + prompts)",
             n: heldC?.n_settled ?? 0,
             netRet: heldC?.report?.mean_net_return,
             netAlpha: heldC?.report?.mean_net_alpha_vs_bench,
             ciLo: heldC?.report?.net_alpha_ci95_low,
             ciHi: heldC?.report?.net_alpha_ci95_high,
+            isZero: false,
+          },
+        ]
+      : []),
+    ...(bHeldDone
+      ? [
+          {
+            name: "Team of AI agents (Arm B: +India data only)",
+            n: heldB?.n_settled ?? 0,
+            netRet: heldB?.report?.mean_net_return,
+            netAlpha: heldB?.report?.mean_net_alpha_vs_bench,
+            ciLo: heldB?.report?.net_alpha_ci95_low,
+            ciHi: heldB?.report?.net_alpha_ci95_high,
+            isZero: false,
+          },
+        ]
+      : []),
+    ...(aHeldDone
+      ? [
+          {
+            name: "Team of AI agents (Arm A: upstream unchanged)",
+            n: heldA?.n_settled ?? 0,
+            netRet: heldA?.report?.mean_net_return,
+            netAlpha: heldA?.report?.mean_net_alpha_vs_bench,
+            ciLo: heldA?.report?.net_alpha_ci95_low,
+            ciHi: heldA?.report?.net_alpha_ci95_high,
             isZero: false,
           },
         ]
@@ -1179,6 +1209,20 @@ function renderScorecard() {
   if (heldC) {
     pushTechReport("Team of AI agents (Arm C)", "Held-out (POST_CUTOFF)", heldC?.report, heldC?.empirical_random_null);
   }
+  if (heldB) {
+    pushTechReport("Team of AI agents (Arm B)", "Held-out (+India data)", heldB?.report, heldB?.empirical_random_null);
+  }
+  if (heldA) {
+    pushTechReport("Team of AI agents (Arm A)", "Held-out (upstream)", heldA?.report, heldA?.empirical_random_null);
+  }
+  for (const r of runs.filter((x) => (x.repeat_index ?? 0) > 0)) {
+    pushTechReport(
+      `${r.run_id} (repeat ${r.repeat_index})`,
+      `Arm ${r.arm}, ${r.split}`,
+      r.report,
+      r.empirical_random_null
+    );
+  }
   pushTechReport("Nifty 50 Buy & Hold", "Held-out", heldBase.nifty_buy_and_hold, null);
   pushTechReport("Stock Buy & Hold", "Held-out", heldBase.stock_buy_and_hold, null);
   pushTechReport("Momentum Rule", "Held-out", heldBase.momentum_rule, heldBase.random_uniform_null);
@@ -1196,6 +1240,43 @@ function renderScorecard() {
   const cEmpiricalP = heldC?.empirical_random_null?.p_value;
   const cCiStr = fmtCi(heldC?.report?.net_alpha_ci95_low, heldC?.report?.net_alpha_ci95_high);
   const devCAlpha = devC?.report?.mean_net_alpha_vs_bench;
+
+  const varianceEntries = Object.values(ev.run_variance || {});
+  const varianceHtml = varianceEntries.length
+    ? `
+      <div style="margin-top:24px">
+        <p class="band-copy" style="margin-bottom:8px"><strong>Run-to-run variance across repeated cells:</strong></p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Arm / Split</th>
+                <th scope="col" class="num">Repeats</th>
+                <th scope="col" class="num">Shared Cells</th>
+                <th scope="col" class="num">Rating Agreement</th>
+                <th scope="col" class="num">Mean Net α Std</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${varianceEntries
+                .map(
+                  (v) => `
+                <tr>
+                  <td><strong>Arm ${esc(v.arm)} (${esc(v.split)})</strong></td>
+                  <td class="num">${v.n_repeats}x</td>
+                  <td class="num">${v.n_shared_cells}</td>
+                  <td class="num">${(Number(v.exact_rating_agreement) * 100).toFixed(1)}%</td>
+                  <td class="num">${fmtPct(v.mean_alpha_std)}</td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `
+    : "";
 
   el.innerHTML = `
     <div class="band band-white">
@@ -1250,6 +1331,7 @@ function renderScorecard() {
                     <tbody>${techRows.join("")}</tbody>
                   </table>
                 </div>
+                ${varianceHtml}
               </div>
             </details>
           </div>

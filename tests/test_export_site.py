@@ -73,9 +73,16 @@ def test_export_site_enforces_45_day_lag_and_preserves_losers(tmp_path: Path):
         gross_return=0.05,
         bench_return=0.02,
     )
+    # Repeat run r=1 on the same cells -> MUST compute run_variance without duplicating analyses.json.
+    rec_old_r1 = dict(rec_old, repeat_index=1, rating="Hold")
+    rec_uw_r1 = dict(rec_uw, repeat_index=1, rating="Underweight")
 
     (eval_dir / "run1_C_dev_r0.jsonl").write_text(
         json.dumps(rec_old) + "\n" + json.dumps(rec_uw) + "\n" + json.dumps(rec_recent) + "\n",
+        encoding="utf-8",
+    )
+    (eval_dir / "run1_C_dev_r1.jsonl").write_text(
+        json.dumps(rec_old_r1) + "\n" + json.dumps(rec_uw_r1) + "\n",
         encoding="utf-8",
     )
     (reports_dir / f"RELIANCE.NS_{day_45}.json").write_text(
@@ -136,6 +143,12 @@ def test_export_site_enforces_45_day_lag_and_preserves_losers(tmp_path: Path):
     assert "Entry Price" not in by_ticker["RELIANCE.NS"]["summary"]["decision"]
     assert "Stop Loss" not in by_ticker["RELIANCE.NS"]["summary"]["decision"]
     assert "rel.xml | Broadcast: 2026-10-30" in by_ticker["RELIANCE.NS"]["sources"]
+
+    evaluation = json.loads((site_data / "evaluation.json").read_text(encoding="utf-8"))
+    rv = evaluation["run_variance"]["C_dev"]
+    assert rv["n_repeats"] == 2
+    assert rv["n_shared_cells"] == 2
+    assert rv["exact_rating_agreement"] == pytest.approx(0.5)
 
 
 def test_static_site_bundle_files_have_research_notice_and_no_secrets():

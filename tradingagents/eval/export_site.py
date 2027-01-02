@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 import re
+from collections import defaultdict
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 from tradingagents.dataflows.date_window import get_current_date
 from tradingagents.eval.forward_log import MIN_PUBLIC_LAG_DAYS, filter_publishable_calls
-from tradingagents.eval.metrics import compute_cell_net_return
+from tradingagents.eval.metrics import CellOutcome, compute_cell_net_return, compute_run_variance
 from tradingagents.india.costs import IndiaDeliveryCostModel, round_trip_cost_bps
 from tradingagents.india.universe import load_universe
 
@@ -145,10 +146,12 @@ def export_static_site_data(
             }
         )
 
-    # 2. Export past analyses strictly >= min_age_days old across all .jsonl runs.
+    # 2. Export past analyses strictly >= min_age_days old across repeat_index == 0 runs,
+    #    and group settled cells by (arm, split, repeat_index) for repeatability variance.
     analyses: list[dict[str, Any]] = []
     withheld_under_45d = 0
     seen_ids: set[str] = set()
+    repeat_buckets: dict[tuple[str, str], dict[int, list[CellOutcome]]] = defaultdict(lambda: defaultdict(list))
 
     for jsonl_file in sorted(eval_path.glob("*.jsonl")):
         stem = jsonl_file.stem  # e.g. dev_c_v1_C_dev_r0
@@ -160,14 +163,34 @@ def export_static_site_data(
             trade_date_str = str(rec.get("trade_date") or "")
             if not trade_date_str:
                 continue
+
+            ticker = str(rec.get("ticker") or "").upper()
+            arm = str(rec.get("arm") or "")
+            split = str(rec.get("split") or "")
+            rep_idx = int(rec.get("repeat_index") or 0)
+
+            if rec.get("gross_return") is not None and rec.get("bench_return") is not None:
+                repeat_buckets[(arm, split)][rep_idx].append(
+                    CellOutcome(
+                        ticker=ticker,
+                        trade_date=trade_date_str,
+                        rating=str(rec.get("rating") or "Hold"),
+                        gross_return=float(rec["gross_return"]),
+                        bench_return=float(rec["bench_return"]),
+                        exit_date=str(rec.get("exit_date") or ""),
+                        cutoff_status=str(rec.get("cutoff_status") or "POST_CUTOFF"),
+                    )
+                )
+
+            # Skip repeat_index > 0 from Past calls timeline so repeatability doesn't duplicate dates.
+            if rep_idx > 0:
+                continue
+
             age_days = (ref_date - date.fromisoformat(trade_date_str)).days
             if age_days < min_age_days:
                 withheld_under_45d += 1
                 continue
 
-            ticker = str(rec.get("ticker") or "").upper()
-            arm = str(rec.get("arm") or "")
-            split = str(rec.get("split") or "")
             cell_id = f"{stem}__{ticker}__{trade_date_str}"
             if cell_id in seen_ids:
                 continue
@@ -283,9 +306,25 @@ def export_static_site_data(
         ],
     }
 
+    run_variance: dict[str, Any] = {}
+    for (arm_key, split_key), rep_map in sorted(repeat_buckets.items()):
+        if len(rep_map) >= 2:
+            ordered_runs = [rep_map[idx] for idx in sorted(rep_map.keys())]
+            var = compute_run_variance(ordered_runs)
+            if var.get("n_shared_cells", 0) > 0:
+                run_variance[f"{arm_key}_{split_key}"] = {
+                    "arm": arm_key,
+                    "split": split_key,
+                    "n_repeats": len(ordered_runs),
+                    **var,
+                }
+
     (out_dir / "overview.json").write_text(json.dumps(overview, indent=2), encoding="utf-8")
     (out_dir / "evaluation.json").write_text(
-        json.dumps({"baselines": baselines, "llm_runs": llm_summaries}, indent=2),
+        json.dumps(
+            {"baselines": baselines, "llm_runs": llm_summaries, "run_variance": run_variance},
+            indent=2,
+        ),
         encoding="utf-8",
     )
     (out_dir / "analyses.json").write_text(json.dumps(analyses, indent=2), encoding="utf-8")

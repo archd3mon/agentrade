@@ -16,7 +16,12 @@ from tradingagents.agents.tools import get_shareholding_pattern
 from tradingagents.dataflows.router import route_to_vendor
 from tradingagents.dataflows.vendors.yahoo.market import get_closes
 from tradingagents.dataflows.vendors.yahoo.snapshot import build_verified_market_snapshot
-from tradingagents.eval.metrics import CellOutcome, EvalReport, compute_cell_net_return, evaluate_cells
+from tradingagents.eval.metrics import (
+    CellOutcome,
+    EvalReport,
+    compute_cell_net_return,
+    evaluate_cells,
+)
 from tradingagents.india.calendar import is_nse_trading_day
 from tradingagents.india.costs import IndiaDeliveryCostModel
 from tradingagents.india.universe import IndianInstrument, load_universe

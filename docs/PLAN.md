@@ -36,7 +36,7 @@ Every step follows the working rule: implement one small step -> run tests -> ve
    - [x] Execute real 2026 Dev (`40/40`) and Held-Out (`60/60`) price baselines.
 2. **Step 4.2 — Dev Sanity Run & Held-Out Grid (Run Once):** *(In Progress)*
    - [x] Manual XBRL downloads complete for all 10 stocks (`2025-09-30`..`2026-09-30`).
-   - [x] Complete Dev sanity runs (`single_prompt` 40/40 + `Arm C` Dev smoke 10/10) + Held-Out `single_prompt` (60/60); batch remaining Held-Out multi-agent grid (`Arms A, B, C` + `3x` repeatability) under `gemini-3.5-flash-lite` free-tier daily quota.
+   - [x] Complete Dev sanity runs (`single_prompt` 40/40 + `Arm C` Dev smoke 10/10), Held-Out `single_prompt` (`60/60`), and Held-Out `Arm C` (`60/60`); run remaining repeatability (`r=1, r=2` on `2026-10-01`) and optional `Arm B` / `Arm A` ablations under `gemini-3.5-flash-lite` free-tier daily quota.
 3. **Step 4.3 — Forward Paper-Trading Log (`tradingagents/eval/forward_log.py`):**
    - [x] Implement SHA-256 commitment writer & 45-day publication filter (tested).
    - [x] Commit & push first 10 live post-close `FORWARD` SHA-256 commitments (`2026-12-28`, `data/forward_commitments.jsonl`).
@@ -57,7 +57,7 @@ Every step follows the working rule: implement one small step -> run tests -> ve
    - **Test:** Live HTTPS check verifying 45-day filter, disclaimer on every page, mobile viewport, and zero leaked secrets.
    - **DoD:** Live public URL linkable from portfolio.
 2. **Step 6.2 — Final Documentation:**
-   - Polish `README.md` (with Apache-2.0 attribution to TauricResearch, non-affiliation notice), architecture diagram, and concise portfolio case study summarizing methodology, honest results (including negative/null findings if any), and engineering trade-offs.
+   - [x] Polish `README.md` (Apache-2.0 attribution to TauricResearch, non-affiliation notice, Mermaid architecture diagram, and concise portfolio case study summarizing methodology, honest results, and engineering trade-offs).
 
 ---
 
